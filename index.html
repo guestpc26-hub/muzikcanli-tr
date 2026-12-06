@@ -1027,8 +1027,12 @@
         <div id="admin-db-withdrawals" class="users-admin-list" style="max-height:180px;margin-bottom:12px;">
           <div class="muted">Yükleniyor...</div>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap;">
           <strong style="font-size:0.9rem;">👑 Veritabanı Kayıtları (Sadece Yönetici)</strong>
+          <div class="inline-group">
+            <button type="button" class="btn small primary" onclick="adminEmailAllUsers()">📧 Tüm Hesapları Mail Gönder</button>
+            <button type="button" class="btn small" onclick="adminEmailDailyReport()">📅 Günlük Raporu Gönder</button>
+          </div>
         </div>
         <div id="admin-db-users" class="users-admin-list" style="max-height:280px;">
           <div class="muted">Yükleniyor...</div>
@@ -1039,7 +1043,7 @@
 
   <script src="https://www.youtube.com/iframe_api"></script>
   <script src="/socket.io/socket.io.js"></script>
-  <script src="provinces.js?v=24"></script>
-  <script src="app.js?v=24"></script>
+  <script src="provinces.js?v=25"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>

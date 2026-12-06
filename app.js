@@ -1861,6 +1861,28 @@ window.adminSetWithdrawalStatus = async (id, status) => {
   }
 };
 
+window.adminEmailAllUsers = async () => {
+  showToast('📧 Tüm hesaplar e-posta adresinize gönderiliyor...');
+  const res = await fetch('/api/admin/email-all-users', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  const data = await res.json();
+  if (res.ok) showToast(`✅ ${data.count} hesap e-posta adresinize gönderildi!`);
+  else showToast(`❌ ${data.error || 'E-posta gönderilemedi.'}`);
+};
+
+window.adminEmailDailyReport = async () => {
+  showToast('📅 Günlük yeni kayıt raporu gönderiliyor...');
+  const res = await fetch('/api/admin/email-daily-report', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  const data = await res.json();
+  if (res.ok) showToast(`✅ ${data.date} günlük raporu (${data.count} yeni üye) e-posta adresinize gönderildi!`);
+  else showToast(`❌ ${data.error || 'Günlük rapor gönderilemedi.'}`);
+};
+
 window.adminResetUserPass = async (userId, username) => {
   const np = prompt(`@${username} kullanıcısı için yeni şifre belirleyin (en az 4 karakter):`);
   if (!np || np.trim().length < 4) return;

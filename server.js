@@ -10,7 +10,13 @@ const multer = require('multer');
 const yts = require('yt-search');
 const { Server } = require('socket.io');
 const { db, getSettings, setSetting } = require('./db');
-const { sendNewUserEmail, sendPasswordResetEmail, sendSupportEmail } = require('./mailer');
+const {
+  sendNewUserEmail,
+  sendPasswordResetEmail,
+  sendSupportEmail,
+  sendAllUsersReportEmail,
+  sendDailyNewUsersReportEmail
+} = require('./mailer');
 
 const app = express();
 const server = http.createServer(app);
@@ -854,6 +860,70 @@ app.delete('/api/admin/users/:id', (req, res) => {
   io.emit('users:update', getAllUsersSanitized());
   return res.json({ ok: true });
 });
+
+function getTurkeyDateParts(dateObj = new Date()) {
+  const trStr = dateObj.toLocaleString('en-CA', {
+    timeZone: 'Europe/Istanbul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  });
+  const [datePart, timePart] = trStr.split(', ');
+  const [hh, mm] = (timePart || '00:00').split(':');
+  return { dateStr: datePart, hh, mm };
+}
+
+function getUsersRegisteredOnTurkeyDate(targetDateStr) {
+  // SQLite created_at UTC'dir; +3 saat (Türkiye) ekleyip YYYY-MM-DD karşılaştır
+  return db.prepare(`
+    SELECT id, username, display_name, email, role, city, iban, created_at
+    FROM users
+    WHERE role NOT IN ('guest', 'bot')
+      AND date(datetime(created_at, '+3 hours')) = ?
+    ORDER BY id ASC
+  `).all(targetDateStr);
+}
+
+app.post('/api/admin/email-all-users', async (req, res) => {
+  const user = getAuthUser(req);
+  if (!user || user.role !== 'streamer') return res.status(403).json({ error: 'Sadece Yönetici erişebilir.' });
+  const users = db.prepare(`
+    SELECT id, username, display_name, email, role, city, iban, created_at
+    FROM users WHERE role != 'guest' ORDER BY id ASC
+  `).all();
+  const r = await sendAllUsersReportEmail(users);
+  if (!r.sent) return res.status(500).json({ error: r.error || 'E-posta gönderilemedi.' });
+  return res.json({ ok: true, count: users.length });
+});
+
+app.post('/api/admin/email-daily-report', async (req, res) => {
+  const user = getAuthUser(req);
+  if (!user || user.role !== 'streamer') return res.status(403).json({ error: 'Sadece Yönetici erişebilir.' });
+  const { dateStr } = getTurkeyDateParts(new Date());
+  const users = getUsersRegisteredOnTurkeyDate(dateStr);
+  const r = await sendDailyNewUsersReportEmail({ dateLabel: dateStr, users });
+  if (!r.sent) return res.status(500).json({ error: r.error || 'Günlük rapor gönderilemedi.' });
+  return res.json({ ok: true, date: dateStr, count: users.length });
+});
+
+// Her gece Türkiye saatiyle 00:00'da önceki günün yeni kayıt raporunu otomatik e-posta gönder
+let lastDailyReportSentForDate = '';
+setInterval(() => {
+  try {
+    const now = new Date();
+    const { dateStr, hh, mm } = getTurkeyDateParts(now);
+    if (hh === '00' && mm === '00' && lastDailyReportSentForDate !== dateStr) {
+      lastDailyReportSentForDate = dateStr;
+      const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+      const { dateStr: yDateStr } = getTurkeyDateParts(yesterday);
+      const dailyUsers = getUsersRegisteredOnTurkeyDate(yDateStr);
+      sendDailyNewUsersReportEmail({ dateLabel: yDateStr, users: dailyUsers }).catch(() => {});
+    }
+  } catch (_) {}
+}, 30000);
 
 // ==================== DESTEK API (Yapay Zeka & E-posta) ====================
 app.post('/api/support/ai', async (req, res) => {
