@@ -492,6 +492,7 @@ $('logout-btn').onclick = () => {
 
 // ==================== SOCKET & LOBBY ====================
 function showLobby() {
+  if (typeof cleanupRtc === 'function') cleanupRtc();
   if (socket && currentStream) socket.emit('stream:leave');
   currentStream = null;
   isStreamOwner = false;
@@ -1188,31 +1189,61 @@ if ($('save-sounds-btn')) {
   socket.on('settings:update', (s) => { currentSettings = s; renderSettings(); renderStreamMeta(); });
 
   // WebRTC Canlı Görüntülü Görüşme Dinleyicileri
-  socket.on('rtc:peer_joined', async ({ socketId, name }) => {
-    if (!localMediaStream) return;
-    const pc = createPeerConnection(socketId, name);
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    socket.emit('rtc:offer', { to: socketId, offer });
+  async function sendOfferToPeer(peerSocketId) {
+    if (!localMediaStream || !peerSocketId) return;
+    try {
+      const pc = createPeerConnection(peerSocketId, 'Katılımcı');
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      socket.emit('rtc:offer', { to: peerSocketId, offer });
+    } catch (e) {
+      console.warn('RTC offer error:', e);
+    }
+  }
+
+  socket.on('rtc:peers_in_room', async ({ peers }) => {
+    for (const pid of (peers || [])) {
+      await sendOfferToPeer(pid);
+    }
+  });
+
+  socket.on('rtc:viewer_joined', async ({ socketId }) => {
+    await sendOfferToPeer(socketId);
   });
 
   socket.on('rtc:offer', async ({ from, name, offer }) => {
-    const pc = createPeerConnection(from, name);
-    await pc.setRemoteDescription(new RTCSessionDescription(offer));
-    const answer = await pc.createAnswer();
-    await pc.setLocalDescription(answer);
-    socket.emit('rtc:answer', { to: from, answer });
+    try {
+      const pc = createPeerConnection(from, name);
+      await pc.setRemoteDescription(new RTCSessionDescription(offer));
+      await flushPendingIce(from, pc);
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      socket.emit('rtc:answer', { to: from, answer });
+    } catch (e) {
+      console.warn('RTC answer error:', e);
+    }
   });
 
   socket.on('rtc:answer', async ({ from, answer }) => {
     const pc = rtcPeers.get(from);
-    if (pc) await pc.setRemoteDescription(new RTCSessionDescription(answer));
+    if (pc) {
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(answer));
+        await flushPendingIce(from, pc);
+      } catch (e) {
+        console.warn('RTC setRemoteDescription answer error:', e);
+      }
+    }
   });
 
   socket.on('rtc:ice', async ({ from, candidate }) => {
+    if (!candidate) return;
     const pc = rtcPeers.get(from);
-    if (pc && candidate) {
+    if (pc && pc.remoteDescription && pc.remoteDescription.type) {
       try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch (_) {}
+    } else {
+      if (!rtcPendingIce.has(from)) rtcPendingIce.set(from, []);
+      rtcPendingIce.get(from).push(candidate);
     }
   });
 
@@ -2424,30 +2455,88 @@ $('chat-form').onsubmit = (e) => {
 // ==================== WEBRTC CANLI GÖRÜNTÜLÜ GÖRÜŞME ====================
 let localMediaStream = null;
 const rtcPeers = new Map();
-const RTC_CONFIG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+const rtcPendingIce = new Map();
+const RTC_CONFIG = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' }
+  ]
+};
+
+async function flushPendingIce(peerId, pc) {
+  const list = rtcPendingIce.get(peerId) || [];
+  rtcPendingIce.delete(peerId);
+  for (const cand of list) {
+    try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (_) {}
+  }
+}
+
+function cleanupRtc() {
+  if (localMediaStream) {
+    localMediaStream.getTracks().forEach((t) => t.stop());
+    localMediaStream = null;
+  }
+  removePeerVideo('local');
+  for (const [id] of [...rtcPeers]) removePeerVideo(id);
+  rtcPendingIce.clear();
+  if ($('rtc-toggle-btn')) {
+    $('rtc-toggle-btn').disabled = false;
+    $('rtc-toggle-btn').textContent = isStreamOwner ? '📹 Kamera & Mikrofon Aç' : '🙋 Yayına Katılma İsteği Gönder';
+  }
+  if ($('rtc-screen-btn')) $('rtc-screen-btn').textContent = '🖥️ Ekran Paylaş';
+  if ($('rtc-mute-btn')) $('rtc-mute-btn').classList.add('hidden');
+}
 
 function addVideoTile(id, label, stream, muted = false) {
   const empty = $('rtc-empty-msg');
   if (empty) empty.classList.add('hidden');
   let tile = document.getElementById(`rtc-tile-${id}`);
+  const hasVideo = stream && stream.getVideoTracks().length > 0;
   if (!tile) {
     tile = document.createElement('div');
     tile.id = `rtc-tile-${id}`;
-    tile.style.cssText = 'position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:16/9;border:1px solid var(--border);';
-    tile.innerHTML = `<video autoplay playsinline style="width:100%;height:100%;object-fit:cover;"></video><div style="position:absolute;bottom:6px;left:8px;background:rgba(0,0,0,0.7);padding:2px 8px;border-radius:6px;font-size:0.75rem;">${escapeHtml(label)}</div>`;
+    tile.style.cssText = 'position:relative;background:#111;border-radius:10px;overflow:hidden;aspect-ratio:16/9;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;';
+    tile.innerHTML = `
+      <video autoplay playsinline style="width:100%;height:100%;object-fit:cover;${hasVideo ? '' : 'display:none;'}"></video>
+      <div class="rtc-audio-badge" style="${hasVideo ? 'display:none;' : 'display:flex;'}flex-direction:column;align-items:center;gap:6px;color:#fff;">
+        <span style="font-size:2rem;">🎤</span>
+        <span style="font-size:0.8rem;opacity:0.85;">Canlı Ses</span>
+      </div>
+      <div style="position:absolute;bottom:6px;left:8px;background:rgba(0,0,0,0.75);padding:2px 8px;border-radius:6px;font-size:0.75rem;color:#fff;">${escapeHtml(label)}</div>
+    `;
     $('video-call-grid').appendChild(tile);
   }
   const v = tile.querySelector('video');
   v.muted = muted;
   v.srcObject = stream;
+  const playPromise = v.play();
+  if (playPromise && typeof playPromise.catch === 'function') {
+    playPromise.catch(() => {
+      if (!muted && !tile.querySelector('.rtc-unmute-btn')) {
+        const btn = document.createElement('button');
+        btn.className = 'btn small red rtc-unmute-btn';
+        btn.textContent = '🔊 Sesi Aç';
+        btn.style.cssText = 'position:absolute;top:8px;right:8px;z-index:5;';
+        btn.onclick = () => {
+          v.muted = false;
+          v.play().catch(() => {});
+          btn.remove();
+        };
+        tile.appendChild(btn);
+      }
+    });
+  }
 }
 
 function removePeerVideo(id) {
   const pc = rtcPeers.get(id);
   if (pc) { pc.close(); rtcPeers.delete(id); }
+  rtcPendingIce.delete(id);
   const tile = document.getElementById(`rtc-tile-${id}`);
   if (tile) tile.remove();
-  if ($('video-call-grid').children.length <= 1 && $('rtc-empty-msg')) {
+  if ($('video-call-grid') && $('video-call-grid').children.length <= 1 && $('rtc-empty-msg')) {
+    $('rtc-empty-msg').textContent = 'Henüz kamerasını açan yok.';
     $('rtc-empty-msg').classList.remove('hidden');
   }
 }
@@ -2466,7 +2555,13 @@ function createPeerConnection(peerId, peerName) {
     if (e.candidate) socket.emit('rtc:ice', { to: peerId, candidate: e.candidate });
   };
   pc.ontrack = (e) => {
-    addVideoTile(peerId, peerName || 'Katılımcı', e.streams[0], false);
+    const remoteStream = (e.streams && e.streams[0]) || new MediaStream([e.track]);
+    addVideoTile(peerId, peerName || 'Katılımcı', remoteStream, false);
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+      removePeerVideo(peerId);
+    }
   };
   return pc;
 }
@@ -2476,29 +2571,69 @@ window.decideRtcJoin = (targetUserId, targetSocketId, approve) => {
   socket.emit('rtc:decide_join', { targetUserId, targetSocketId, approve });
 };
 
-async function startLocalCameraAndJoin() {
+async function acquireLocalMedia() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error('HTTPS_REQUIRED');
+  }
   try {
-    localMediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-    addVideoTile('local', `${currentUser?.display_name || 'Ben'} (Sen)`, localMediaStream, true);
+    return await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 640 }, height: { ideal: 360 } },
+      audio: true
+    });
+  } catch (err1) {
+    if (err1 && (err1.name === 'NotAllowedError' || err1.name === 'PermissionDeniedError')) {
+      throw err1;
+    }
+    try {
+      return await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    } catch (err2) {
+      return await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+    }
+  }
+}
+
+async function startLocalCameraAndJoin() {
+  $('rtc-toggle-btn').disabled = true;
+  $('rtc-toggle-btn').textContent = '⏳ Kamera açılıyor...';
+  try {
+    localMediaStream = await acquireLocalMedia();
+    const hasAudio = localMediaStream.getAudioTracks().length > 0;
+    const hasVideo = localMediaStream.getVideoTracks().length > 0;
+    const labelSuffix = hasVideo && hasAudio ? '(Sen)' : (hasVideo ? '(Kamera)' : '(Sadece Ses)');
+    addVideoTile('local', `${currentUser?.display_name || 'Ben'} ${labelSuffix}`, localMediaStream, true);
     $('rtc-toggle-btn').disabled = false;
-    $('rtc-toggle-btn').textContent = '⏹ Kamerayı Kapat';
-    $('rtc-mute-btn').classList.remove('hidden');
+    $('rtc-toggle-btn').textContent = hasVideo ? '⏹ Kamerayı Kapat' : '⏹ Mikrofonu Kapat';
+    if ($('rtc-mute-btn')) {
+      $('rtc-mute-btn').classList.toggle('hidden', !hasAudio);
+      $('rtc-mute-btn').textContent = '🎤 Mikrofon Kapat';
+    }
     socket.emit('rtc:join');
+    showToast(hasVideo ? '📹 Canlı kamera & ses açıldı!' : '🎤 Canlı mikrofon yayını açıldı!');
   } catch (err) {
     $('rtc-toggle-btn').disabled = false;
-    showToast('Kamera/mikrofon izni verilmedi veya cihaz bulunamadı.');
+    $('rtc-toggle-btn').textContent = isStreamOwner ? '📹 Kamera & Mikrofon Aç' : '🙋 Yayına Katılma İsteği Gönder';
+    let msg = 'Kamera veya mikrofon açılamadı.';
+    if (err?.message === 'HTTPS_REQUIRED') {
+      msg = 'Tarayıcı kamera/mikrofon erişimi için güvenli HTTPS bağlantısı gerektiriyor.';
+    } else if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
+      msg = 'Kamera/mikrofon izni reddedildi. Tarayıcı adres çubuğundaki kilit simgesinden izin verin.';
+    } else if (err?.name === 'NotFoundError' || err?.name === 'DevicesNotFoundError') {
+      msg = 'Cihazınızda bağlı kamera veya mikrofon bulunamadı.';
+    } else if (err?.name === 'NotReadableError') {
+      msg = 'Kamera veya mikrofon başka bir uygulama tarafından kullanılıyor.';
+    }
+    if ($('rtc-empty-msg')) {
+      $('rtc-empty-msg').textContent = `⚠️ ${msg}`;
+      $('rtc-empty-msg').classList.remove('hidden');
+    }
+    showToast(msg);
   }
 }
 
 $('rtc-toggle-btn').onclick = async () => {
   if (localMediaStream) {
-    localMediaStream.getTracks().forEach((t) => t.stop());
-    localMediaStream = null;
-    removePeerVideo('local');
-    for (const [id] of rtcPeers) removePeerVideo(id);
+    cleanupRtc();
     socket.emit('rtc:leave');
-    $('rtc-toggle-btn').textContent = isStreamOwner ? '📹 Kamera & Mikrofon Aç' : '🙋 Yayına Katılma İsteği Gönder';
-    $('rtc-mute-btn').classList.add('hidden');
     return;
   }
 
@@ -2524,24 +2659,20 @@ if ($('rtc-screen-btn')) {
   $('rtc-screen-btn').onclick = async () => {
     try {
       if (localMediaStream) {
-        localMediaStream.getTracks().forEach((t) => t.stop());
-        localMediaStream = null;
-        removePeerVideo('local');
-        for (const [id] of rtcPeers) removePeerVideo(id);
+        cleanupRtc();
         socket.emit('rtc:leave');
-        $('rtc-screen-btn').textContent = '🖥️ Ekran Paylaş';
         return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        return showToast('Tarayıcınız ekran paylaşımını desteklemiyor.');
       }
       localMediaStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
       addVideoTile('local', `${currentUser?.display_name || 'Yayıncı'} (Ekran Paylaşımı)`, localMediaStream, true);
       $('rtc-screen-btn').textContent = '⏹ Ekran Paylaşımını Durdur';
       socket.emit('rtc:join');
       localMediaStream.getVideoTracks()[0].onended = () => {
-        removePeerVideo('local');
-        for (const [id] of rtcPeers) removePeerVideo(id);
-        localMediaStream = null;
+        cleanupRtc();
         socket.emit('rtc:leave');
-        $('rtc-screen-btn').textContent = '🖥️ Ekran Paylaş';
       };
     } catch (_) {
       showToast('Ekran paylaşımı iptal edildi veya desteklenmiyor.');

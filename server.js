@@ -76,6 +76,7 @@ const passwordResetHistory = new Map(); // userId -> [timestampMs, ...] (saatte 
 const rtcRejectCooldown = new Map(); // `${streamId}:${userId}` -> timestampMs (3 dk bekleme)
 const topDonorLock = new Map(); // streamId -> { until: ms, donorId } (en fazla bağış atınca diğerleri 15 sn yazamaz)
 const streamSoundConfig = new Map(); // streamId -> { memberMsg, guestMsg, smallDon, midDon, bigDon }
+const streamRtcPeers = new Map(); // streamId -> Set<socketId> (aktif kamerası/ekranı açık olanlar)
 
 const AUTO_PROFANITY_LIST = [
   // Türkçe
@@ -1130,12 +1131,27 @@ io.on('connection', (socket) => {
 
     io.to(`stream:${sId}`).emit('stream:viewers', { count: getStreamViewerCount(sId) });
     io.emit('streams:list', getActiveStreams());
+
+    // Yayında hâlihazırda kamerası/ekranı açık olan yayıncılara yeni izleyiciyi bildir
+    const activeBroadcasters = streamRtcPeers.get(sId);
+    if (activeBroadcasters && activeBroadcasters.size > 0) {
+      for (const broadcasterSocketId of activeBroadcasters) {
+        if (broadcasterSocketId !== socket.id) {
+          io.to(broadcasterSocketId).emit('rtc:viewer_joined', { socketId: socket.id });
+        }
+      }
+    }
     return respond({ ok: true });
   });
 
   socket.on('stream:leave', () => {
     if (!socket.streamId) return;
     const oldId = socket.streamId;
+    const set = streamRtcPeers.get(oldId);
+    if (set && set.has(socket.id)) {
+      set.delete(socket.id);
+      socket.to(`stream:${oldId}`).emit('rtc:peer_left', { socketId: socket.id });
+    }
     socket.leave(`stream:${oldId}`);
     socket.streamId = null;
     io.to(`stream:${oldId}`).emit('stream:viewers', { count: getStreamViewerCount(oldId) });
@@ -1183,15 +1199,17 @@ io.on('connection', (socket) => {
     }
   });
 
-  // WebRTC Canlı Görüntülü Görüşme Sinyalleşmesi (Yayıncı & Yayındakiler)
+  // WebRTC Canlı Görüntülü Görüşme Sinyalleşmesi (Yayıncı & İzleyiciler)
   socket.on('rtc:join', () => {
     const sId = socket.streamId;
     if (!sId) return;
-    const u = getUserById(socket.userId);
-    socket.to(`stream:${sId}`).emit('rtc:peer_joined', {
-      socketId: socket.id,
-      name: u?.display_name || u?.username || 'Kullanıcı'
-    });
+    if (!streamRtcPeers.has(sId)) streamRtcPeers.set(sId, new Set());
+    streamRtcPeers.get(sId).add(socket.id);
+
+    // Odadaki diğer tüm soketlere (kamerası kapalı izleyiciler dahil) yayın göndermek için listeyi ilet
+    const room = io.sockets.adapter.rooms.get(`stream:${sId}`);
+    const otherPeers = room ? [...room].filter((id) => id !== socket.id) : [];
+    socket.emit('rtc:peers_in_room', { peers: otherPeers });
   });
 
   socket.on('rtc:offer', ({ to, offer }) => {
@@ -1214,12 +1232,14 @@ io.on('connection', (socket) => {
   socket.on('rtc:leave', () => {
     const sId = socket.streamId;
     if (!sId) return;
+    streamRtcPeers.get(sId)?.delete(socket.id);
     socket.to(`stream:${sId}`).emit('rtc:peer_left', { socketId: socket.id });
   });
 
   socket.on('disconnect', () => {
     if (socket.streamId) {
       const oldId = socket.streamId;
+      streamRtcPeers.get(oldId)?.delete(socket.id);
       socket.to(`stream:${oldId}`).emit('rtc:peer_left', { socketId: socket.id });
       setTimeout(() => {
         io.to(`stream:${oldId}`).emit('stream:viewers', { count: getStreamViewerCount(oldId) });
