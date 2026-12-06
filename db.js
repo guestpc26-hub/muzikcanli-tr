@@ -179,13 +179,15 @@ for (const [k, v] of Object.entries(defaultSettings)) {
   insertSetting.run(k, v);
 }
 
-// Varsayılan yayıncı hesabı yoksa oluştur
-const existingStreamer = db.prepare("SELECT id FROM users WHERE username = 'yayinci' LIMIT 1").get();
-if (!existingStreamer) {
+// Tek ve özel ana Yönetici hesabını garanti altına al (Yönetici / Emre1010)
+const existingAdmin = db.prepare("SELECT id FROM users WHERE role = 'streamer' LIMIT 1").get();
+if (!existingAdmin) {
   const hash = bcrypt.hashSync('Emre1010', 10);
   db.prepare(
     "INSERT OR IGNORE INTO users (username, display_name, email, password_hash, role) VALUES (?, ?, ?, ?, 'streamer')"
-  ).run('yayinci', 'Yayıncı', 'emreyilmazes26@gmail.com', hash);
+  ).run('Yönetici', 'Yönetici', 'emreyilmazes26@gmail.com', hash);
+} else {
+  db.prepare("UPDATE users SET username = 'Yönetici', display_name = 'Yönetici', email = 'emreyilmazes26@gmail.com' WHERE id = ?").run(existingAdmin.id);
 }
 
 function getSettings() {

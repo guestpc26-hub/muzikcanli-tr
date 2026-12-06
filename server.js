@@ -23,6 +23,20 @@ app.use(express.static(path.join(__dirname, 'public'), {
   }
 }));
 
+// Eğer frontend dosyaları ana dizine yüklendiyse de sorunsuz sun (güvenli liste)
+const ROOT_STATIC_ALLOW = new Set(['/', '/index.html', '/intro.html', '/app.js', '/style.css', '/provinces.js']);
+app.use((req, res, next) => {
+  if (req.method === 'GET' && ROOT_STATIC_ALLOW.has(req.path)) {
+    const fname = req.path === '/' ? 'index.html' : req.path.slice(1);
+    const full = path.join(__dirname, fname);
+    if (fs.existsSync(full)) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      return res.sendFile(full);
+    }
+  }
+  next();
+});
+
 // Sunucu Medya Depolama (Kitaplık: Görsel, Video, Ses, PDF, Word, Excel, PowerPoint)
 const uploadsDir = path.join(__dirname, 'uploads');
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
@@ -294,6 +308,21 @@ app.post('/api/register', async (req, res) => {
     if (cleanUser.length < 3 || cleanUser.length > 24) {
       return res.status(400).json({ error: 'Kullanıcı adı 3 ile 24 karakter arasında olmalıdır.' });
     }
+    // Küfür / hakaret ve yasaklı yönetici isimleriyle kayıt engeli
+    const reservedAdminNames = ['yonetici', 'yönetici', 'admin', 'kurucu', 'moderator', 'moderatör', 'yayinci', 'yayıncı', 'sistem', 'bot'];
+    const lowUser = cleanUser.toLocaleLowerCase('tr-TR');
+    const lowDisp = cleanDisplay.toLocaleLowerCase('tr-TR');
+    if (reservedAdminNames.some((r) => lowUser.includes(r) || lowDisp.includes(r))) {
+      return res.status(400).json({ error: 'Bu kullanıcı adı veya görünen ad yöneticiye özeldir, kullanılamaz.' });
+    }
+    const filterOpts = { autoProfanityFilter: true, manualBlockedWords: [] };
+    if (
+      containsBlockedContent(cleanUser, filterOpts) ||
+      containsBlockedContent(cleanDisplay, filterOpts) ||
+      containsBlockedContent(cleanEmail.split('@')[0], filterOpts)
+    ) {
+      return res.status(400).json({ error: 'Kullanıcı adı, görünen ad veya e-posta küfür/uygunsuz ifade içeremez.' });
+    }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     if (!emailRegex.test(cleanEmail)) {
       return res.status(400).json({ error: 'Lütfen geçerli bir e-posta adresi girin.' });
@@ -446,6 +475,16 @@ app.post('/api/user/settings', (req, res) => {
 
   if (cleanUsername.length < 3 || cleanUsername.length > 24) {
     return res.status(400).json({ error: 'Kullanıcı adı 3 ile 24 karakter arasında olmalıdır.' });
+  }
+  if (user.role !== 'streamer') {
+    const filterOpts = { autoProfanityFilter: true, manualBlockedWords: [] };
+    if (
+      containsBlockedContent(cleanUsername, filterOpts) ||
+      containsBlockedContent(cleanDisplay, filterOpts) ||
+      containsBlockedContent(cleanFullName, filterOpts)
+    ) {
+      return res.status(400).json({ error: 'Profil bilgilerinde küfür/uygunsuz ifade kullanılamaz.' });
+    }
   }
   if (cleanUsername !== user.username) {
     const exists = db.prepare('SELECT id FROM users WHERE username = ? AND id != ?').get(cleanUsername, user.id);
