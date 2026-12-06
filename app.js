@@ -11,6 +11,7 @@ let allUsers = [];
 let messages = [];
 let queueState = { playing: null, approved: [], pending: [], played: [], playback: { isPlaying: true, positionSec: 0 } };
 let composerMode = 'message';
+let donationPaymentMode = 'demo'; // 'demo' | 'real'
 let selectedSong = null;
 let sfxEnabled = true;
 let vibrateEnabled = true;
@@ -2160,6 +2161,22 @@ $('mode-donate-btn').onclick = () => {
   $('mode-msg-btn').classList.remove('active');
   $('donation-box').classList.remove('hidden');
 };
+if ($('don-type-demo')) {
+  $('don-type-demo').onclick = () => {
+    donationPaymentMode = 'demo';
+    $('don-type-demo').classList.add('active');
+    $('don-type-real').classList.remove('active');
+    $('real-payment-info')?.classList.add('hidden');
+  };
+}
+if ($('don-type-real')) {
+  $('don-type-real').onclick = () => {
+    donationPaymentMode = 'real';
+    $('don-type-real').classList.add('active');
+    $('don-type-demo').classList.remove('active');
+    $('real-payment-info')?.classList.remove('hidden');
+  };
+}
 document.querySelectorAll('.amt-btn').forEach((b) => {
   b.onclick = () => {
     document.querySelectorAll('.amt-btn').forEach((x) => x.classList.remove('active'));
@@ -2252,7 +2269,11 @@ $('chat-form').onsubmit = (e) => {
     }
   }
 
-  socket.emit('chat:send', { content, isDonation, amount, song }, (res) => {
+  const finalContent = isDonation
+    ? `${donationPaymentMode === 'real' ? '[💳 GERÇEK ÖDEME] ' : '[🧪 DENEME] '}${content}`
+    : content;
+
+  socket.emit('chat:send', { content: finalContent, isDonation, amount, song }, (res) => {
     if (res?.error) {
       $('chat-error').textContent = res.error;
       $('chat-error').classList.remove('hidden');

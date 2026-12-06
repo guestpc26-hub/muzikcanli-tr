@@ -578,6 +578,14 @@
           </div>
 
           <div id="donation-box" class="donation-box hidden">
+            <div class="mode-switch" style="margin-bottom:4px;">
+              <button type="button" id="don-type-demo" class="mode-btn active">🧪 Deneme Bağışı</button>
+              <button type="button" id="don-type-real" class="mode-btn">💳 Gerçek Ödeme</button>
+            </div>
+            <div id="real-payment-info" class="hidden" style="background:rgba(43,166,64,0.14);border:1px solid var(--success);border-radius:8px;padding:7px 9px;font-size:0.78rem;line-height:1.4;">
+              💳 <strong>Gerçek Ödeme Modu:</strong> Ödeme yaptıktan sonra tutarı seçip gönderin (Yayıncı ödeme linki / IBAN bilgisi burada görünür).
+              <div id="real-payment-link-area" style="margin-top:4px;"></div>
+            </div>
             <div class="amount-presets">
               <button type="button" class="amt-btn" data-amt="1">1 TL</button>
               <button type="button" class="amt-btn" data-amt="5">5 TL</button>
