@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MüzikCanlı TR — 2 Dakikalık Sistem Öğreticisi</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 100vw; height: 100vh; overflow: hidden;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: radial-gradient(circle at 20% 20%, #2a0a2e, #0f0f0f 65%, #071e3d);
+      color: #fff;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 20px;
+    }
+    .badge {
+      background: #2979ff; color: #fff; font-weight: 800; font-size: 0.78rem;
+      padding: 4px 14px; border-radius: 999px; letter-spacing: 0.5px; margin-bottom: 12px;
+    }
+    h1 { font-size: clamp(1.25rem, 3vw, 2.05rem); font-weight: 900; margin-bottom: 8px; }
+    p { font-size: clamp(0.88rem, 1.7vw, 1.06rem); color: #d0d7e5; max-width: 720px; line-height: 1.45; margin-bottom: 16px; }
+    .visual-box {
+      width: 92%; max-width: 650px; min-height: 165px;
+      background: rgba(20, 20, 28, 0.92); border: 1.5px solid rgba(255,255,255,0.14);
+      border-radius: 16px; padding: 16px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.5);
+    }
+    .mock-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; }
+    .mock-pill { background: #12151f; border: 1.5px solid #e51937; padding: 6px 12px; border-radius: 10px; font-size: 0.84rem; font-weight: 800; }
+    .mock-pill.gold { border-color: #f5b942; color: #f5b942; }
+    .mock-pill.green { background: #14532d; border-color: #22c55e; }
+    .mock-pill.blue { background: #103a6b; border-color: #2979ff; }
+    .mock-pill.red { background: #c80024; border-color: #ff6b81; }
+    .progress-wrap {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      width: 84%; max-width: 660px;
+    }
+    .meta { display: flex; justify-content: space-between; font-size: 0.78rem; color: #aaa; margin-bottom: 5px; }
+    .bar { width: 100%; height: 6px; background: rgba(255,255,255,0.15); border-radius: 999px; overflow: hidden; }
+    .fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2979ff, #ff0033, #ff9f1a); transition: width 0.25s linear; }
+  </style>
+</head>
+<body>
+  <div class="badge">📘 MÜZİKCANLI TR • ÖĞRETİCİ REHBER (2 DK)</div>
+  <h1 id="slide-title">MüzikCanlı TR'ye Hoş Geldiniz!</h1>
+  <p id="slide-desc"></p>
+  <div class="visual-box" id="slide-visual"></div>
+
+  <div class="progress-wrap">
+    <div class="meta">
+      <span id="slide-step">1 / 12</span>
+      <span id="slide-timer">00:00 / 02:00</span>
+    </div>
+    <div class="bar"><div class="fill" id="progress-fill"></div></div>
+  </div>
+
+  <script>
+    const slides = [
+      {
+        title: "📘 MüzikCanlı TR Öğreticiye Hoş Geldiniz!",
+        desc: 'Bağış aldıkça tam versiyon şarkı ve video yayınlayan, tamamen ücretsiz ve gerçek zamanlı canlı yayın platformu.',
+        visual: '<div class="mock-row"><span class="mock-pill blue">📘 ÖĞRETİCİ</span><span class="mock-pill">📍 81 İlden Yayın</span><span class="mock-pill gold">💰 1 TL – 1.000.000 TL Bağış</span></div>'
+      },
+      {
+        title: '👤 Üyelik, Misafir Oturumu & E-posta Doğrulama',
+        desc: 'Gerçek e-posta adresinizle üye olun veya Misafir olarak anında katılın. Şifrenizi unutursanız e-postanıza yeni şifre gönderilir.',
+        visual: '<div class="mock-row"><span class="mock-pill">📧 Gerçek E-posta Kontrolü</span><span class="mock-pill blue">👤 Misafir (5 sn)</span><span class="mock-pill">🔑 Şifremi Unuttum</span></div>'
+      },
+      {
+        title: '🎙️ Yeni Yayın Açma & 5 Adımlı Rehber',
+        desc: 'Yayın başlığı, kategori, 81 ilden il seçimi, kalite (360p–1080p) ve gecikme (3–10 sn) seçip yayın ekranına geçin.',
+        visual: '<div class="mock-row"><span class="mock-pill">🎞️ 1080p HD Kalite</span><span class="mock-pill">⏱️ 3–10 sn Gecikme</span><span class="mock-pill red">⬇️ Ok İşaretli Öğretici</span></div>'
+      },
+      {
+        title: '💰 Bağış Hedefi, Kasa & İlk 5 Bağışçı',
+        desc: 'Yayıncı bağış hedefi belirlediğinde videonun üstünde Hedef, Kasa ve en çok bağış yapan ilk 5 kişi canlı görünür.',
+        visual: '<div class="mock-row"><span class="mock-pill">HEDEF: 1.000 TL</span><span class="mock-pill gold">KASA: 266 TL</span><span class="mock-pill">🏆 #1 @Emre • #2 @Kaan</span></div>'
+      },
+      {
+        title: '🔗 Çoklu Platform Linkleri & Fotoğraflar',
+        desc: 'YouTube, Spotify, Instagram Reels, TikTok, Facebook, X ve fotoğraf linkleri doğrudan ekranda açılır; fotoğraflar 10 sn sonra otomatik geçer.',
+        visual: '<div class="mock-row"><span class="mock-pill red">▶ YouTube</span><span class="mock-pill green">🎧 Spotify</span><span class="mock-pill">📸 Instagram Reels</span><span class="mock-pill">🎵 TikTok / X</span></div>'
+      },
+      {
+        title: '📚 Medya Kitaplığı & Sunucu Depolama',
+        desc: 'Cihazınızdan görsel, video, ses, PDF, Word, Excel ve PowerPoint sunumlarınızı kitaplığa yükleyip tek tıkla yayınlayın.',
+        visual: '<div class="mock-row"><span class="mock-pill">🖼️ Görsel</span><span class="mock-pill">🎬 MP4 Video</span><span class="mock-pill">📄 PDF / Word / Excel / Sunum</span></div>'
+      },
+      {
+        title: '📹 Canlı Görüntülü Görüşme & Katılma İsteği',
+        desc: 'İzleyiciler yayıncıya kamera/mikrofon isteği atar; yayıncı 15 sn içinde onaylarsa canlı görüntülü görüşmeye katılır (reddedilirse 3 dk bekleme).',
+        visual: '<div class="mock-row"><span class="mock-pill red">📹 Yayıncı Kamerası</span><span class="mock-pill green">✅ İstek Onaylandı</span><span class="mock-pill">⏳ 3 Dk Kuralı</span></div>'
+      },
+      {
+        title: '💬 Renkli Sohbet Rolleri & Profil Resimleri',
+        desc: 'Yayıncı (kırmızı + Bu kanalda Yönetici), Moderatör (yeşil), Üye (siyah) ve Misafir (mavi) renkleri ve ad yanında profil resimleri!',
+        visual: '<div class="mock-row"><span class="mock-pill red">👑 Yayıncı</span><span class="mock-pill green">🛡️ Moderatör</span><span class="mock-pill" style="background:#050505;border-color:#444;">👤 Üye</span><span class="mock-pill blue">👤 Misafir</span></div>'
+      },
+      {
+        title: '📌 Mesaj Menüsü & Yayına Özel Moderatör',
+        desc: 'Mesaja dokunup Sabitle/Sil/Gizle yapın; kullanıcı adına dokunup profilini görün, Moderatör yapın veya kısıtlayın.',
+        visual: '<div class="mock-row"><span class="mock-pill">📌 Sabitle</span><span class="mock-pill">👁️ Gizle</span><span class="mock-pill green">🛡️ Moderatör Yap</span></div>'
+      },
+      {
+        title: '👥 Arkadaşlar, Ortak Arkadaşlar & Yayın Daveti',
+        desc: 'Kullanıcı adıyla (@) arama yapıp arkadaş ekleyin, şu an aktif kullanıcıları görün ve arkadaşlarınızı anında yayına çağırın.',
+        visual: '<div class="mock-row"><span class="mock-pill">🔍 @Kullanıcı Ara</span><span class="mock-pill green">🟢 Aktif Kullanıcılar</span><span class="mock-pill">🎙️ Yayına Çağır</span></div>'
+      },
+      {
+        title: '⚙️ 4 Sekmeli Ayarlar & Kişisel Renk Teması',
+        desc: 'Profil fotoğrafı, isim/cinsiyet/il, sohbet genişliği, video boyutu ve kendi renk temanızı kaydedin.',
+        visual: '<div class="mock-row"><span class="mock-pill">👤 Hesap</span><span class="mock-pill">📱 Uygulama & Renkler</span><span class="mock-pill">🎙️ Yayın</span><span class="mock-pill">🚫 Engeller</span></div>'
+      },
+      {
+        title: '🛡️ Güvenlik, Küfür Filtresi & Canlı Yayın Deneyimi',
+        desc: 'Çok dilli otomatik küfür filtresi, 3 sn spam koruması, 10 sn bağış sabitleme ve canlı zaman senkronizasyonuyla kesintisiz yayın!',
+        visual: '<div class="mock-row"><span class="mock-pill">🛡️ Çok Dilli Filtre</span><span class="mock-pill gold">💰 10 sn Sabit Bağış</span><span class="mock-pill">⛶ Tam Ekran</span></div>'
+      }
+    ];
+
+    const TOTAL_SEC = 120;
+    let sec = 0;
+
+    function render() {
+      const idx = Math.min(slides.length - 1, Math.floor(sec / 10));
+      const s = slides[idx];
+      document.getElementById('slide-title').textContent = s.title;
+      document.getElementById('slide-desc').textContent = s.desc;
+      document.getElementById('slide-visual').innerHTML = s.visual;
+      document.getElementById('slide-step').textContent = `${idx + 1} / ${slides.length}`;
+      const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+      const ss = String(sec % 60).padStart(2, '0');
+      document.getElementById('slide-timer').textContent = `${mm}:${ss} / 02:00`;
+      document.getElementById('progress-fill').style.width = `${(sec / TOTAL_SEC) * 100}%`;
+    }
+
+    render();
+    setInterval(() => {
+      sec = (sec + 1) % TOTAL_SEC;
+      render();
+    }, 1000);
+  </script>
+</body>
+</html>
