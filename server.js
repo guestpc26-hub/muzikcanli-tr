@@ -118,6 +118,8 @@ function sanitizeUser(u) {
     full_name: u.full_name || '',
     gender: u.gender || '',
     city: u.city || '',
+    iban: u.iban || '',
+    iban_holder: u.iban_holder || '',
     can_hide_messages: Boolean(u.can_hide_messages),
     can_timeout: Boolean(u.can_timeout),
     can_manage_polls: Boolean(u.can_manage_polls),
@@ -538,6 +540,81 @@ app.post('/api/user/connections', (req, res) => {
   return res.json({ user: updated });
 });
 
+// ==================== ÖDEME BİLGİLERİ (IBAN) & PARA ÇEKİM TALEPLERİ ====================
+function normalizeTurkishIban(raw) {
+  return String(raw || '').replace(/\s+/g, '').toUpperCase();
+}
+function isValidTurkishIban(iban) {
+  return /^TR\d{24}$/.test(iban);
+}
+
+app.post('/api/user/payment', (req, res) => {
+  const user = getAuthUser(req);
+  if (!user || user.role === 'guest') return res.status(401).json({ error: 'Üye girişi gereklidir.' });
+  const iban = normalizeTurkishIban(req.body?.iban);
+  const ibanHolder = String(req.body?.ibanHolder || '').trim().slice(0, 80);
+
+  if (!ibanHolder || ibanHolder.length < 3) {
+    return res.status(400).json({ error: 'Lütfen hesap sahibi ad soyad bilgisini girin.' });
+  }
+  if (!isValidTurkishIban(iban)) {
+    return res.status(400).json({ error: 'Geçersiz IBAN formatı. IBAN "TR" ile başlamalı ve toplam 26 karakter (TR + 24 rakam) olmalıdır.' });
+  }
+  db.prepare('UPDATE users SET iban = ?, iban_holder = ? WHERE id = ?').run(iban, ibanHolder, user.id);
+  const updated = sanitizeUser(getUserById(user.id));
+  return res.json({ ok: true, user: updated });
+});
+
+app.get('/api/withdrawals', (req, res) => {
+  const user = getAuthUser(req);
+  if (!user || user.role === 'guest') return res.status(401).json({ error: 'Üye girişi gereklidir.' });
+  const requests = db.prepare('SELECT * FROM withdrawal_requests WHERE user_id = ? ORDER BY id DESC LIMIT 30').all(user.id);
+  return res.json({
+    iban: user.iban || '',
+    iban_holder: user.iban_holder || '',
+    requests
+  });
+});
+
+app.post('/api/withdrawals', (req, res) => {
+  const user = getAuthUser(req);
+  if (!user || user.role === 'guest') return res.status(401).json({ error: 'Para çekim talebi için üye girişi gereklidir.' });
+
+  const amount = Number(req.body?.amount);
+  if (!Number.isFinite(amount) || amount < 1000 || amount > 10000) {
+    return res.status(400).json({ error: 'Para çekim tutarı en az 1.000 TL, en fazla 10.000 TL olabilir.' });
+  }
+
+  const iban = normalizeTurkishIban(req.body?.iban || user.iban);
+  const ibanHolder = String(req.body?.ibanHolder || user.iban_holder || '').trim().slice(0, 80);
+
+  if (!isValidTurkishIban(iban) || ibanHolder.length < 3) {
+    return res.status(400).json({ error: 'Önce geçerli bir IBAN ve Hesap Sahibi bilgisi kaydedin.' });
+  }
+
+  // Kullanıcının IBAN bilgisi henüz kayıtlı değilse otomatik kaydet
+  if (iban !== user.iban || ibanHolder !== user.iban_holder) {
+    db.prepare('UPDATE users SET iban = ?, iban_holder = ? WHERE id = ?').run(iban, ibanHolder, user.id);
+  }
+
+  const info = db.prepare(`
+    INSERT INTO withdrawal_requests (user_id, amount, iban, iban_holder, status)
+    VALUES (?, ?, ?, ?, 'pending')
+  `).run(user.id, amount, iban, ibanHolder);
+
+  const created = db.prepare('SELECT * FROM withdrawal_requests WHERE id = ?').get(info.lastInsertRowid);
+
+  // Yöneticiye e-posta bildirimi (arka planda)
+  sendSupportEmail({
+    fromUser: user.username,
+    fromEmail: user.email,
+    subject: `💸 Yeni Para Çekim Talebi: ${amount.toLocaleString('tr-TR')} TL (@${user.username})`,
+    message: `Kullanıcı: @${user.username}\nTutar: ${amount.toLocaleString('tr-TR')} TL\nHesap Sahibi: ${ibanHolder}\nIBAN: ${iban}`
+  }).catch(() => {});
+
+  return res.json({ ok: true, request: created });
+});
+
 // ==================== ARKADAŞLIK & AKTİF KULLANICILAR API ====================
 function getFriendIds(userId) {
   const rows = db.prepare(`
@@ -719,7 +796,7 @@ app.get('/api/admin/database', (req, res) => {
   const user = getAuthUser(req);
   if (!user || user.role !== 'streamer') return res.status(403).json({ error: 'Sadece Yönetici erişebilir.' });
   const users = db.prepare(`
-    SELECT id, username, display_name, full_name, email, role, gender, city,
+    SELECT id, username, display_name, full_name, email, role, gender, city, iban, iban_holder,
            perm_banned, stream_banned, muted_until, created_at
     FROM users ORDER BY id DESC
   `).all();
@@ -728,7 +805,27 @@ app.get('/api/admin/database', (req, res) => {
     FROM streams s LEFT JOIN users u ON u.id = s.streamer_id
     ORDER BY s.id DESC LIMIT 30
   `).all();
-  return res.json({ users, streams });
+  const withdrawals = db.prepare(`
+    SELECT w.*, u.username, u.email
+    FROM withdrawal_requests w LEFT JOIN users u ON u.id = w.user_id
+    ORDER BY w.id DESC LIMIT 50
+  `).all();
+  return res.json({ users, streams, withdrawals });
+});
+
+app.post('/api/admin/withdrawals/:id/status', (req, res) => {
+  const user = getAuthUser(req);
+  if (!user || user.role !== 'streamer') return res.status(403).json({ error: 'Sadece Yönetici erişebilir.' });
+  const reqId = Number(req.params.id);
+  const status = req.body?.status === 'approved' ? 'approved' : (req.body?.status === 'rejected' ? 'rejected' : 'pending');
+  const row = db.prepare('SELECT * FROM withdrawal_requests WHERE id = ?').get(reqId);
+  if (!row) return res.status(404).json({ error: 'Talep bulunamadı.' });
+  db.prepare('UPDATE withdrawal_requests SET status = ? WHERE id = ?').run(status, reqId);
+  const msgText = status === 'approved'
+    ? `✅ ${Number(row.amount).toLocaleString('tr-TR')} TL tutarındaki para çekim talebiniz onaylandı!`
+    : `❌ ${Number(row.amount).toLocaleString('tr-TR')} TL tutarındaki para çekim talebiniz reddedildi.`;
+  emitToUser(row.user_id, 'system:toast', { text: msgText });
+  return res.json({ ok: true });
 });
 
 app.post('/api/admin/users/:id/password', (req, res) => {

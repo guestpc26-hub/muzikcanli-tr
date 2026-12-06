@@ -1659,17 +1659,137 @@ document.querySelectorAll('.set-tab-btn').forEach((btn) => {
     btn.classList.add('active');
     $(btn.dataset.settab).classList.remove('hidden');
     if (btn.dataset.settab === 'set-pane-bans') renderModalBansList();
+    if (btn.dataset.settab === 'set-pane-payment') loadPaymentInfo();
     if (btn.dataset.settab === 'set-pane-admin') loadAdminDatabase();
   };
 });
 
+window.loadPaymentInfo = async () => {
+  if (!token || !currentUser || currentUser.role === 'guest') return;
+  const listEl = $('my-withdrawals-list');
+  if (listEl) listEl.innerHTML = '<div class="muted">Yükleniyor...</div>';
+  try {
+    const res = await fetch('/api/withdrawals', { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) return;
+    const data = await res.json();
+    if ($('pay-iban-holder')) $('pay-iban-holder').value = data.iban_holder || currentUser.iban_holder || currentUser.full_name || '';
+    if ($('pay-iban-input')) $('pay-iban-input').value = data.iban || currentUser.iban || '';
+    const reqs = data.requests || [];
+    if (listEl) {
+      listEl.innerHTML = reqs.length
+        ? reqs
+            .map((r) => {
+              const badge = r.status === 'approved'
+                ? '<span style="color:#2ba640;font-weight:700;">✅ Onaylandı</span>'
+                : (r.status === 'rejected'
+                  ? '<span style="color:#ff4e45;font-weight:700;">❌ Reddedildi</span>'
+                  : '<span style="color:#f5b942;font-weight:700;">⏳ Beklemede</span>');
+              return `
+              <div class="user-admin-row">
+                <div>
+                  <strong>💸 ${Number(r.amount).toLocaleString('tr-TR')} TL</strong> • ${badge}
+                  <div class="muted" style="font-size:0.76rem;">🏦 ${escapeHtml(r.iban)} (${escapeHtml(r.iban_holder)})</div>
+                  <div class="muted" style="font-size:0.72rem;">${escapeHtml(r.created_at || '')}</div>
+                </div>
+              </div>`;
+            })
+            .join('')
+        : '<div class="muted">Henüz para çekim talebiniz yok.</div>';
+    }
+  } catch (_) {}
+};
+
+document.querySelectorAll('.wd-quick-btn').forEach((b) => {
+  b.onclick = () => {
+    if ($('withdraw-amount')) $('withdraw-amount').value = b.dataset.amt;
+  };
+});
+
+if ($('payment-iban-form')) {
+  $('payment-iban-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const ibanHolder = $('pay-iban-holder').value.trim();
+    const iban = $('pay-iban-input').value.trim();
+    $('pay-iban-msg').textContent = 'Kaydediliyor...';
+    const res = await fetch('/api/user/payment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ iban, ibanHolder })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      $('pay-iban-msg').textContent = `❌ ${data.error || 'Kaydedilemedi.'}`;
+      return;
+    }
+    currentUser = data.user;
+    $('pay-iban-input').value = currentUser.iban || '';
+    $('pay-iban-msg').textContent = '✅ IBAN bilgileriniz kaydedildi!';
+    showToast('✅ IBAN bilgileriniz kaydedildi!');
+  };
+}
+
+if ($('withdrawal-form')) {
+  $('withdrawal-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const amount = Number($('withdraw-amount').value);
+    if (!Number.isFinite(amount) || amount < 1000 || amount > 10000) {
+      $('withdraw-msg').textContent = '❌ Para çekim tutarı en az 1.000 TL, en fazla 10.000 TL olabilir.';
+      return;
+    }
+    const iban = $('pay-iban-input')?.value.trim() || currentUser?.iban || '';
+    const ibanHolder = $('pay-iban-holder')?.value.trim() || currentUser?.iban_holder || '';
+    $('withdraw-msg').textContent = 'Talep gönderiliyor...';
+    const res = await fetch('/api/withdrawals', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ amount, iban, ibanHolder })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      $('withdraw-msg').textContent = `❌ ${data.error || 'Talep oluşturulamadı.'}`;
+      return;
+    }
+    $('withdraw-amount').value = '';
+    $('withdraw-msg').textContent = `✅ ${amount.toLocaleString('tr-TR')} TL para çekim talebiniz oluşturuldu!`;
+    showToast(`💸 ${amount.toLocaleString('tr-TR')} TL para çekim talebiniz alındı!`);
+    loadPaymentInfo();
+  };
+}
+
 window.loadAdminDatabase = async () => {
   const box = $('admin-db-users');
+  const wBox = $('admin-db-withdrawals');
   if (!box || currentUser?.role !== 'streamer') return;
   box.innerHTML = '<div class="muted">Veritabanı yükleniyor...</div>';
+  if (wBox) wBox.innerHTML = '<div class="muted">Talepler yükleniyor...</div>';
   const res = await fetch('/api/admin/database', { headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) { box.innerHTML = '<div class="muted">Erişim yok.</div>'; return; }
-  const { users } = await res.json();
+  const { users, withdrawals } = await res.json();
+  if (wBox) {
+    wBox.innerHTML = (withdrawals || []).length
+      ? withdrawals
+          .map((w) => {
+            const badge = w.status === 'approved'
+              ? '<span style="color:#2ba640;">✅ Onaylandı</span>'
+              : (w.status === 'rejected'
+                ? '<span style="color:#ff4e45;">❌ Reddedildi</span>'
+                : '<span style="color:#f5b942;">⏳ Beklemede</span>');
+            return `
+            <div class="user-admin-row">
+              <div>
+                <strong>#${w.id} @${escapeHtml(w.username || 'Kullanıcı')} — ${Number(w.amount).toLocaleString('tr-TR')} TL</strong> (${badge})
+                <div class="muted" style="font-size:0.76rem;">🏦 ${escapeHtml(w.iban)} • ${escapeHtml(w.iban_holder)}</div>
+                <div class="muted" style="font-size:0.72rem;">${escapeHtml(w.created_at || '')}</div>
+              </div>
+              <div class="user-admin-controls">
+                <button class="btn small success" onclick="adminSetWithdrawalStatus(${w.id}, 'approved')">✅ Onayla</button>
+                <button class="btn small danger" onclick="adminSetWithdrawalStatus(${w.id}, 'rejected')">❌ Reddet</button>
+              </div>
+            </div>`;
+          })
+          .join('')
+      : '<div class="muted">Henüz para çekim talebi yok.</div>';
+  }
   box.innerHTML = (users || [])
     .map((u) => {
       const status = u.perm_banned ? '⛔ Komple Engelli' : (u.stream_banned ? '🚫 Yayın Engelli' : '✅ Aktif');
@@ -1678,6 +1798,7 @@ window.loadAdminDatabase = async () => {
         <div>
           <strong>#${u.id} @${escapeHtml(u.username)}</strong> (${escapeHtml(u.display_name || '')})
           <div class="muted" style="font-size:0.78rem;">📧 ${escapeHtml(u.email)} • ${escapeHtml(u.full_name || '-')} • ${escapeHtml(u.city || '-')} • ${status}</div>
+          ${u.iban ? `<div class="muted" style="font-size:0.74rem;">🏦 IBAN: ${escapeHtml(u.iban)} (${escapeHtml(u.iban_holder || '')})</div>` : ''}
           <div class="muted" style="font-size:0.72rem;">Rol: ${escapeHtml(u.role)} • Kayıt: ${escapeHtml(u.created_at || '')}</div>
         </div>
         <div class="user-admin-controls">
@@ -1695,6 +1816,18 @@ window.loadAdminDatabase = async () => {
       </div>`;
     })
     .join('');
+};
+
+window.adminSetWithdrawalStatus = async (id, status) => {
+  const res = await fetch(`/api/admin/withdrawals/${id}/status`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ status })
+  });
+  if (res.ok) {
+    showToast(status === 'approved' ? '✅ Çekim talebi onaylandı!' : '❌ Çekim talebi reddedildi.');
+    loadAdminDatabase();
+  }
 };
 
 window.adminResetUserPass = async (userId, username) => {
