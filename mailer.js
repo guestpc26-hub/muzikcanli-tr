@@ -2,63 +2,105 @@ const nodemailer = require('nodemailer');
 
 const ADMIN_EMAIL = process.env.ADMIN_NOTIFY_EMAIL || 'emreyilmazes26@gmail.com';
 
-async function sendNewUserEmail({ username, email, createdAt }) {
+async function sendMailSmart({ fromName = 'MüzikCanlı TR', to, replyTo, subject, text, html }) {
+  // 1. Eğer HTTPS tabanlı Resend API anahtarı varsa (Render Free'de SMTP engeline takılmaz)
+  if (process.env.RESEND_API_KEY) {
+    try {
+      const r = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: process.env.RESEND_FROM || `${fromName} <onboarding@resend.dev>`,
+          to: [to],
+          reply_to: replyTo || undefined,
+          subject,
+          text,
+          html: html || undefined
+        })
+      });
+      if (r.ok) return { sent: true, provider: 'resend' };
+      const errTxt = await r.text();
+      console.error('[RESEND HATASI]', errTxt);
+    } catch (err) {
+      console.error('[RESEND HATASI]', err.message);
+    }
+  }
+
   const smtpUser = process.env.SMTP_USER;
   const smtpPass = process.env.SMTP_PASS;
   const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
-  const smtpPort = Number(process.env.SMTP_PORT || 465);
 
+  if (!smtpUser || !smtpPass) {
+    return { sent: false, simulated: true, error: 'SMTP_USER veya SMTP_PASS tanımlı değil.' };
+  }
+
+  // 2. IPv4 zorlamalı (family: 4) önce 587 (STARTTLS), sonra 465 (SMTPS) dene
+  const attempts = [
+    { port: 587, secure: false, requireTLS: true },
+    { port: 465, secure: true, requireTLS: false }
+  ];
+
+  let lastErr = null;
+  for (const cfg of attempts) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: cfg.port,
+        secure: cfg.secure,
+        requireTLS: cfg.requireTLS,
+        family: 4,
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
+        auth: { user: smtpUser, pass: smtpPass }
+      });
+
+      await transporter.sendMail({
+        from: `"${fromName}" <${smtpUser}>`,
+        to,
+        replyTo: replyTo || undefined,
+        subject,
+        text,
+        html: html || undefined
+      });
+      return { sent: true, port: cfg.port };
+    } catch (err) {
+      lastErr = err;
+      console.error(`[SMTP PORT ${cfg.port} HATASI]`, err.message);
+    }
+  }
+
+  return { sent: false, error: lastErr?.message || 'E-posta gönderilemedi.' };
+}
+
+async function sendNewUserEmail({ username, email, createdAt }) {
   const subject = `Yeni Üye Kaydı: ${username}`;
   const text = [
-    'Bağış & Şarkı Platformuna yeni bir kullanıcı kayıt oldu!',
+    'MüzikCanlı TR platformuna yeni bir kullanıcı kayıt oldu!',
     '',
     `Kullanıcı Adı: ${username}`,
     `E-posta: ${email}`,
-    `Kayıt Tarihi: ${createdAt || new Date().toLocaleString('tr-TR')}`
+    `Kayıt Tarihi: ${createdAt || new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}`
   ].join('\n');
 
-  if (!smtpUser || !smtpPass) {
-    console.log('====================================================');
-    console.log(`[E-POSTA BİLDİRİMİ -> ${ADMIN_EMAIL}]`);
-    console.log(`Konu: ${subject}`);
-    console.log(text);
-    console.log('(Not: Gerçek e-posta gönderimi için .env dosyasına SMTP_USER ve SMTP_PASS ekleyin.)');
-    console.log('====================================================');
-    return { sent: false, simulated: true };
+  const res = await sendMailSmart({
+    fromName: 'MüzikCanlı TR',
+    to: ADMIN_EMAIL,
+    subject,
+    text
+  });
+  if (res.sent) {
+    console.log(`[E-POSTA GÖNDERİLDİ] ${ADMIN_EMAIL} adresine yeni üye bildirimi (${username}) iletildi (port ${res.port || res.provider}).`);
+  } else {
+    console.error('[E-POSTA HATASI]', res.error);
   }
-
-  try {
-    const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: smtpPort,
-      secure: smtpPort === 465,
-      auth: {
-        user: smtpUser,
-        pass: smtpPass
-      }
-    });
-
-    await transporter.sendMail({
-      from: `"Bağış & Şarkı Platformu" <${smtpUser}>`,
-      to: ADMIN_EMAIL,
-      subject,
-      text
-    });
-
-    console.log(`[E-POSTA GÖNDERİLDİ] ${ADMIN_EMAIL} adresine yeni üye bildirimi (${username}) iletildi.`);
-    return { sent: true, simulated: false };
-  } catch (err) {
-    console.error('[E-POSTA HATASI]', err.message);
-    return { sent: false, error: err.message };
-  }
+  return res;
 }
 
 async function sendPasswordResetEmail({ toEmail, username, newPassword }) {
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASS;
-  const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
-  const smtpPort = Number(process.env.SMTP_PORT || 465);
-
   const subject = 'MüzikCanlı TR — Yeni Şifreniz';
   const text = [
     `Merhaba ${username},`,
@@ -69,38 +111,21 @@ async function sendPasswordResetEmail({ toEmail, username, newPassword }) {
     'Giriş yaptıktan sonra sağ üstteki Ayarlar bölümünden şifrenizi değiştirebilirsiniz.'
   ].join('\n');
 
-  if (!smtpUser || !smtpPass) {
-    console.log(`[ŞİFRE SIFIRLAMA -> ${toEmail}] Yeni Şifre: ${newPassword}`);
-    return { sent: false, simulated: true };
-  }
-
-  try {
-    const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: smtpPort,
-      secure: smtpPort === 465,
-      auth: { user: smtpUser, pass: smtpPass }
-    });
-    await transporter.sendMail({
-      from: `"MüzikCanlı TR" <${smtpUser}>`,
-      to: toEmail,
-      subject,
-      text
-    });
+  const res = await sendMailSmart({
+    fromName: 'MüzikCanlı TR',
+    to: toEmail,
+    subject,
+    text
+  });
+  if (res.sent) {
     console.log(`[ŞİFRE GÖNDERİLDİ] ${toEmail} adresine yeni şifre iletildi.`);
-    return { sent: true };
-  } catch (err) {
-    console.error('[ŞİFRE E-POSTA HATASI]', err.message);
-    return { sent: false, error: err.message };
+  } else {
+    console.error('[ŞİFRE E-POSTA HATASI]', res.error);
   }
+  return res;
 }
 
 async function sendSupportEmail({ fromUser, fromEmail, subject, message }) {
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASS;
-  const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
-  const smtpPort = Number(process.env.SMTP_PORT || 465);
-
   const mailSubject = `[Destek Talebi] ${subject || 'İletişim'} — ${fromUser}`;
   const text = [
     `Gönderen: ${fromUser} (${fromEmail || 'Belirtilmedi'})`,
@@ -110,38 +135,18 @@ async function sendSupportEmail({ fromUser, fromEmail, subject, message }) {
     message
   ].join('\n');
 
-  if (!smtpUser || !smtpPass) {
-    console.log(`[DESTEK E-POSTASI -> ${ADMIN_EMAIL}] ${mailSubject}\n${text}`);
-    return { sent: true, simulated: true };
-  }
-
-  try {
-    const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: smtpPort,
-      secure: smtpPort === 465,
-      auth: { user: smtpUser, pass: smtpPass }
-    });
-    await transporter.sendMail({
-      from: `"MüzikCanlı TR Destek" <${smtpUser}>`,
-      to: ADMIN_EMAIL,
-      replyTo: fromEmail || undefined,
-      subject: mailSubject,
-      text
-    });
-    return { sent: true };
-  } catch (err) {
-    console.error('[DESTEK E-POSTA HATASI]', err.message);
-    return { sent: false, error: err.message };
-  }
+  const res = await sendMailSmart({
+    fromName: 'MüzikCanlı TR Destek',
+    to: ADMIN_EMAIL,
+    replyTo: fromEmail || undefined,
+    subject: mailSubject,
+    text
+  });
+  if (!res.sent) console.error('[DESTEK E-POSTA HATASI]', res.error);
+  return res;
 }
 
 async function sendAllUsersReportEmail(users = []) {
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASS;
-  const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
-  const smtpPort = Number(process.env.SMTP_PORT || 465);
-
   const nowTr = new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' });
   const subject = `📋 MüzikCanlı TR — Veritabanı Tüm Hesaplar Raporu (${users.length} Hesap)`;
 
@@ -199,39 +204,22 @@ async function sendAllUsersReportEmail(users = []) {
       </table>
     </div>`;
 
-  if (!smtpUser || !smtpPass) {
-    console.log(`[TÜM HESAPLAR RAPORU -> ${ADMIN_EMAIL}] SMTP_USER/SMTP_PASS tanımlı değil.`);
-    return { sent: false, simulated: true, error: 'Sunucuda SMTP_USER / SMTP_PASS ortam değişkenleri tanımlı değil.' };
-  }
-
-  try {
-    const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: smtpPort,
-      secure: smtpPort === 465,
-      auth: { user: smtpUser, pass: smtpPass }
-    });
-    await transporter.sendMail({
-      from: `"MüzikCanlı TR Rapor" <${smtpUser}>`,
-      to: ADMIN_EMAIL,
-      subject,
-      text,
-      html
-    });
+  const res = await sendMailSmart({
+    fromName: 'MüzikCanlı TR Rapor',
+    to: ADMIN_EMAIL,
+    subject,
+    text,
+    html
+  });
+  if (res.sent) {
     console.log(`[RAPOR GÖNDERİLDİ] ${ADMIN_EMAIL} adresine tüm hesaplar raporu (${users.length} hesap) iletildi.`);
-    return { sent: true };
-  } catch (err) {
-    console.error('[TÜM HESAPLAR E-POSTA HATASI]', err.message);
-    return { sent: false, error: err.message };
+  } else {
+    console.error('[TÜM HESAPLAR E-POSTA HATASI]', res.error);
   }
+  return res;
 }
 
 async function sendDailyNewUsersReportEmail({ dateLabel, users = [] }) {
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASS;
-  const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
-  const smtpPort = Number(process.env.SMTP_PORT || 465);
-
   const subject = `📅 MüzikCanlı TR Günlük Yeni Kayıt Raporu (${dateLabel}) — ${users.length} Yeni Üye`;
   const rowsText = users.length
     ? users.map((u) => `#${u.id} | @${u.username} (${u.display_name || '-'}) | ${u.email} | Kayıt: ${u.created_at}`).join('\n')
@@ -277,31 +265,19 @@ async function sendDailyNewUsersReportEmail({ dateLabel, users = [] }) {
       </table>
     </div>`;
 
-  if (!smtpUser || !smtpPass) {
-    console.log(`[GÜNLÜK RAPOR -> ${ADMIN_EMAIL}] ${subject} (SMTP_USER/SMTP_PASS tanımlı değil)`);
-    return { sent: false, simulated: true, error: 'Sunucuda SMTP_USER / SMTP_PASS ortam değişkenleri tanımlı değil.' };
-  }
-
-  try {
-    const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: smtpPort,
-      secure: smtpPort === 465,
-      auth: { user: smtpUser, pass: smtpPass }
-    });
-    await transporter.sendMail({
-      from: `"MüzikCanlı TR Günlük Rapor" <${smtpUser}>`,
-      to: ADMIN_EMAIL,
-      subject,
-      text,
-      html
-    });
+  const res = await sendMailSmart({
+    fromName: 'MüzikCanlı TR Günlük Rapor',
+    to: ADMIN_EMAIL,
+    subject,
+    text,
+    html
+  });
+  if (res.sent) {
     console.log(`[GÜNLÜK RAPOR GÖNDERİLDİ] ${ADMIN_EMAIL} -> ${dateLabel} (${users.length} yeni üye).`);
-    return { sent: true };
-  } catch (err) {
-    console.error('[GÜNLÜK RAPOR E-POSTA HATASI]', err.message);
-    return { sent: false, error: err.message };
+  } else {
+    console.error('[GÜNLÜK RAPOR E-POSTA HATASI]', res.error);
   }
+  return res;
 }
 
 module.exports = {
