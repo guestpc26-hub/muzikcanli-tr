@@ -714,6 +714,49 @@ app.post('/api/recordings', upload.single('recording'), (req, res) => {
   return res.json({ ok: true, recordings: allRecs.slice(0, 3) });
 });
 
+// ==================== YÖNETİCİ VERİTABANI TAM YETKİ API ====================
+app.get('/api/admin/database', (req, res) => {
+  const user = getAuthUser(req);
+  if (!user || user.role !== 'streamer') return res.status(403).json({ error: 'Sadece Yönetici erişebilir.' });
+  const users = db.prepare(`
+    SELECT id, username, display_name, full_name, email, role, gender, city,
+           perm_banned, stream_banned, muted_until, created_at
+    FROM users ORDER BY id DESC
+  `).all();
+  const streams = db.prepare(`
+    SELECT s.id, s.title, s.is_active, s.created_at, u.username as streamer_username
+    FROM streams s LEFT JOIN users u ON u.id = s.streamer_id
+    ORDER BY s.id DESC LIMIT 30
+  `).all();
+  return res.json({ users, streams });
+});
+
+app.post('/api/admin/users/:id/password', (req, res) => {
+  const user = getAuthUser(req);
+  if (!user || user.role !== 'streamer') return res.status(403).json({ error: 'Sadece Yönetici erişebilir.' });
+  const targetId = Number(req.params.id);
+  const newPass = String(req.body?.newPassword || '').trim();
+  if (newPass.length < 4) return res.status(400).json({ error: 'Yeni şifre en az 4 karakter olmalıdır.' });
+  const hash = bcrypt.hashSync(newPass, 10);
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hash, targetId);
+  return res.json({ ok: true });
+});
+
+app.delete('/api/admin/users/:id', (req, res) => {
+  const user = getAuthUser(req);
+  if (!user || user.role !== 'streamer') return res.status(403).json({ error: 'Sadece Yönetici erişebilir.' });
+  const targetId = Number(req.params.id);
+  const target = getUserById(targetId);
+  if (!target || target.role === 'streamer' || target.role === 'bot') {
+    return res.status(400).json({ error: 'Bu hesap silinemez.' });
+  }
+  db.prepare('DELETE FROM users WHERE id = ?').run(targetId);
+  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(targetId);
+  disconnectUserFromStream(targetId, 'Hesabınız Yönetici tarafından silindi.');
+  io.emit('users:update', getAllUsersSanitized());
+  return res.json({ ok: true });
+});
+
 // ==================== DESTEK API (Yapay Zeka & E-posta) ====================
 app.post('/api/support/ai', async (req, res) => {
   const user = getAuthUser(req);

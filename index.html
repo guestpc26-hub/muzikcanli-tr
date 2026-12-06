@@ -838,6 +838,7 @@
         <button type="button" class="sub-tab set-tab-btn" data-settab="set-pane-app">📱 Uygulama</button>
         <button type="button" class="sub-tab set-tab-btn" data-settab="set-pane-stream">🎙️ Yayın</button>
         <button type="button" class="sub-tab set-tab-btn" data-settab="set-pane-bans">🚫 Engeller</button>
+        <button type="button" class="sub-tab set-tab-btn hidden" id="set-tab-admin-btn" data-settab="set-pane-admin" style="border:1.5px solid #ff0033;">👑 Veritabanı</button>
       </div>
 
       <!-- 1. HESAP AYARLARI -->
@@ -961,6 +962,17 @@
       <div id="set-pane-bans" class="set-pane hidden">
         <div id="modal-bans-list" class="users-admin-list">
           <div class="muted">Kullanıcı listesi yükleniyor...</div>
+        </div>
+      </div>
+
+      <!-- 5. YÖNETİCİ VERİTABANI & TAM YETKİ PANELİ -->
+      <div id="set-pane-admin" class="set-pane hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:0.9rem;">👑 Veritabanı Kayıtları (Sadece Yönetici)</strong>
+          <button type="button" class="btn small" onclick="loadAdminDatabase()">🔄 Yenile</button>
+        </div>
+        <div id="admin-db-users" class="users-admin-list" style="max-height:340px;">
+          <div class="muted">Yükleniyor...</div>
         </div>
       </div>
     </div>

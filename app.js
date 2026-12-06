@@ -1658,8 +1658,67 @@ document.querySelectorAll('.set-tab-btn').forEach((btn) => {
     btn.classList.add('active');
     $(btn.dataset.settab).classList.remove('hidden');
     if (btn.dataset.settab === 'set-pane-bans') renderModalBansList();
+    if (btn.dataset.settab === 'set-pane-admin') loadAdminDatabase();
   };
 });
+
+window.loadAdminDatabase = async () => {
+  const box = $('admin-db-users');
+  if (!box || currentUser?.role !== 'streamer') return;
+  box.innerHTML = '<div class="muted">Veritabanı yükleniyor...</div>';
+  const res = await fetch('/api/admin/database', { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) { box.innerHTML = '<div class="muted">Erişim yok.</div>'; return; }
+  const { users } = await res.json();
+  box.innerHTML = (users || [])
+    .map((u) => {
+      const status = u.perm_banned ? '⛔ Komple Engelli' : (u.stream_banned ? '🚫 Yayın Engelli' : '✅ Aktif');
+      return `
+      <div class="user-admin-row">
+        <div>
+          <strong>#${u.id} @${escapeHtml(u.username)}</strong> (${escapeHtml(u.display_name || '')})
+          <div class="muted" style="font-size:0.78rem;">📧 ${escapeHtml(u.email)} • ${escapeHtml(u.full_name || '-')} • ${escapeHtml(u.city || '-')} • ${status}</div>
+          <div class="muted" style="font-size:0.72rem;">Rol: ${escapeHtml(u.role)} • Kayıt: ${escapeHtml(u.created_at || '')}</div>
+        </div>
+        <div class="user-admin-controls">
+          <button class="btn small primary" onclick="adminResetUserPass(${u.id}, '${escapeHtml(u.username)}')">🔑 Şifre Ata</button>
+          ${
+            u.role !== 'streamer' && u.role !== 'bot'
+              ? `
+                <button class="btn small danger" onclick="banPerm(${u.id}); setTimeout(loadAdminDatabase, 400);">⛔ Engelle</button>
+                <button class="btn small success" onclick="unbanUser(${u.id}); setTimeout(loadAdminDatabase, 400);">✅ Kaldır</button>
+                <button class="btn small danger" onclick="adminDeleteUser(${u.id}, '${escapeHtml(u.username)}')">🗑️ Sil</button>
+              `
+              : ''
+          }
+        </div>
+      </div>`;
+    })
+    .join('');
+};
+
+window.adminResetUserPass = async (userId, username) => {
+  const np = prompt(`@${username} kullanıcısı için yeni şifre belirleyin (en az 4 karakter):`);
+  if (!np || np.trim().length < 4) return;
+  const res = await fetch(`/api/admin/users/${userId}/password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ newPassword: np.trim() })
+  });
+  if (res.ok) showToast(`🔑 @${username} şifresi "${np.trim()}" olarak güncellendi!`);
+  else showToast('Şifre güncellenemedi.');
+};
+
+window.adminDeleteUser = async (userId, username) => {
+  if (!confirm(`@${username} hesabını veritabanından kalıcı olarak silmek istediğinize emin misiniz?`)) return;
+  const res = await fetch(`/api/admin/users/${userId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (res.ok) {
+    showToast(`🗑️ @${username} silindi.`);
+    loadAdminDatabase();
+  }
+};
 
 function renderModalBansList() {
   const box = $('modal-bans-list');
@@ -1802,6 +1861,7 @@ window.openSettingsModal = () => {
     const canManageStream = Boolean(currentStream && (isStreamOwner || currentUser.role === 'streamer'));
     if ($('modal-stream-settings-controls')) $('modal-stream-settings-controls').classList.toggle('hidden', !canManageStream);
     if ($('modal-stream-settings-info')) $('modal-stream-settings-info').classList.toggle('hidden', canManageStream);
+    if ($('set-tab-admin-btn')) $('set-tab-admin-btn').classList.toggle('hidden', currentUser.role !== 'streamer');
     renderModalBansList();
   } catch (e) {
     console.error('Settings modal error:', e);
