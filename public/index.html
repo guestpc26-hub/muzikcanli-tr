@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MüzikCanlı TR — Bağış & Tam Versiyon Şarkı Yayın Platformu</title>
+  <link rel="stylesheet" href="style.css?v=11" />
+</head>
+<body>
+  <!-- SOL ÜSTTE SABİT TÜRK BAYRAĞI -->
+  <div class="tr-flag-fixed" title="Türkiye Cumhuriyeti">
+    <svg viewBox="0 0 1200 800" width="38" height="26" style="border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,0.5);display:block;">
+      <rect width="1200" height="800" fill="#E30A17"/>
+      <circle cx="425" cy="400" r="200" fill="#fff"/>
+      <circle cx="475" cy="400" r="160" fill="#E30A17"/>
+      <polygon fill="#fff" points="583.334,400 764.235,458.779 652.431,304.894 652.431,495.106 764.235,341.221"/>
+    </svg>
+  </div>
+
+  <!-- ÜST NAVİGASYON (YouTube Tarzı) -->
+  <header id="topbar" class="topbar hidden">
+    <div class="tb-left" style="margin-left:48px;">
+      <button id="go-lobby-btn" class="logo-btn" title="Lobiye Dön">
+        <span class="yt-badge">▶</span>
+        <span class="logo-text">MüzikCanlı<sup>TR</sup></span>
+      </button>
+    </div>
+    <div class="tb-center">
+      <div class="search-pill">
+        <input type="text" id="global-search-input" placeholder="Aktif yayın veya şarkı ara..." />
+        <button id="global-search-btn" title="Ara">🔍</button>
+      </div>
+    </div>
+    <div class="tb-right">
+      <button id="open-friends-btn" class="pill-btn" onclick="window.openFriendsModal && window.openFriendsModal()">👥 Arkadaşlar</button>
+      <button id="top-create-stream-btn" class="pill-btn">+ Yayın Aç</button>
+      <button id="open-support-btn" class="pill-btn" onclick="$('support-modal').classList.remove('hidden')">🆘 Destek</button>
+      <button id="open-settings-btn" class="pill-btn" title="Hesap Ayarları" onclick="window.openSettingsModal && window.openSettingsModal()">⚙️ <span id="top-user-name">Ayarlar</span></button>
+      <button id="logout-btn" class="pill-btn danger-outline">Çıkış</button>
+    </div>
+  </header>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- 1. GİRİŞ / ÜYE OL EKRANI -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-logo"><span class="yt-badge">▶</span> MüzikCanlı<sup>TR</sup></div>
+      <p class="subtitle">Bağış yap, istediğin şarkının tam versiyonunu canlı yayında dinle!</p>
+
+      <div class="auth-tabs">
+        <button id="tab-login" class="tab-btn active">Giriş Yap</button>
+        <button id="tab-register" class="tab-btn">Üye Ol</button>
+      </div>
+
+      <form id="login-form" class="auth-form">
+        <label>Kullanıcı Adı veya E-posta</label>
+        <input type="text" id="login-identifier" placeholder="Kullanıcı adınız veya e-posta" required />
+        <label>Şifre</label>
+        <input type="password" id="login-password" placeholder="Şifreniz" required />
+        <button type="submit" class="btn primary full">Giriş Yap</button>
+        <button type="button" id="forgot-password-btn" class="btn small" style="margin-top:4px;background:transparent;border:none;color:var(--primary);">Şifremi Unuttum</button>
+      </form>
+
+      <form id="register-form" class="auth-form hidden">
+        <label>Görünen Ad</label>
+        <input type="text" id="reg-displayname" placeholder="Yayında görünecek adınız" required />
+        <label>Kullanıcı Adı</label>
+        <input type="text" id="reg-username" placeholder="En az 3 karakter (benzersiz)" required />
+        <label>E-posta</label>
+        <input type="email" id="reg-email" placeholder="ornek@mail.com" required />
+        <label>Şifre</label>
+        <input type="password" id="reg-password" placeholder="En az 4 karakter" required />
+        <button type="submit" class="btn primary full">Üye Ol</button>
+      </form>
+
+      <div style="margin-top:12px;">
+        <button type="button" id="guest-login-btn" class="btn full">👤 Misafir Olarak Devam Et (Sadece Mesaj & Bağış)</button>
+      </div>
+
+      <div id="forgot-box" class="auth-form hidden" style="margin-top:12px;padding:12px;background:#121212;border:1px solid var(--border);border-radius:10px;">
+        <label>Kayıtlı E-posta veya Kullanıcı Adı</label>
+        <input type="text" id="forgot-email-input" placeholder="ornek@gmail.com veya kullanıcı adı" />
+        <button type="button" id="forgot-send-btn" class="btn primary full">Yeni Şifreyi E-postaya Gönder</button>
+      </div>
+
+      <div id="auth-success" class="error-box hidden" style="background:rgba(43,166,64,0.18);border-color:var(--success);color:#9ef5ae;"></div>
+      <div id="auth-error" class="error-box hidden"></div>
+    </div>
+  </div>
+
+  <!-- 2. LOBİ / ROL SEÇİM EKRANI (İzleyici mi, Yeni Yayın mı?) -->
+  <div id="lobby-screen" class="lobby-screen hidden">
+    <!-- ÖZEL GÜN / TARİH VURGUSU -->
+    <div id="special-day-banner" class="card highlight-card hidden" style="text-align:center;background:linear-gradient(135deg,rgba(227,10,23,0.25),rgba(24,24,24,0.95));border-color:#E30A17;margin-bottom:20px;"></div>
+
+    <div class="lobby-hero">
+      <h1>Hoş geldin, <span id="lobby-welcome-name"></span>! 👋</h1>
+      <p class="muted">İzleyici olarak aktif yayınlara katılabilir veya hemen kendi canlı müzik yayınını başlatabilirsin.</p>
+      <div class="role-cards">
+        <div class="role-card" id="choose-viewer-card">
+          <div class="role-icon">👀</div>
+          <h3>İzleyici Olarak Katıl</h3>
+          <p>Aktif yayınları gör, mesaj ve bağış gönder, tam versiyon şarkı iste!</p>
+          <span class="live-pill">🔴 <span id="lobby-stream-count">0</span> Aktif Yayın</span>
+        </div>
+        <div class="role-card highlight" id="choose-streamer-card">
+          <div class="role-icon">🎙️</div>
+          <h3>Yeni Yayın Aç</h3>
+          <p>Kendi yayınını başlat, sınırsız şarkı aç, Türkiye 81 il temasını seç!</p>
+          <span class="pill-tag">Yayıncı Ol</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- YENİ YAYIN AÇMA FORMU -->
+    <div id="create-stream-box" class="card create-stream-box hidden">
+      <div class="card-header">
+        <h2>🎙️ Yeni Canlı Yayın Başlat</h2>
+        <button id="close-create-stream-btn" class="btn small">Kapat</button>
+      </div>
+      <form id="create-stream-form" class="form-grid">
+        <div>
+          <label>Yayın Başlığı</label>
+          <input type="text" id="new-stream-title" placeholder="Örn: Gece Müzik & Bağış Yayını 🎵" required />
+        </div>
+        <div>
+          <label>Yayın Açıklaması</label>
+          <input type="text" id="new-stream-desc" placeholder="Bağış yap, istediğin şarkıyı çaldır!" />
+        </div>
+        <div>
+          <label>📍 Yayın Açılan İl (81 İl)</label>
+          <select id="new-stream-province" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--border);background:#121212;color:#fff;font-size:0.9rem;"></select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label>🎞️ Yayın Kalitesi</label>
+            <select id="new-stream-quality" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--border);background:#121212;color:#fff;font-size:0.9rem;">
+              <option value="default">Otomatik</option>
+              <option value="hd1080">1080p HD</option>
+              <option value="hd720" selected>720p HD</option>
+              <option value="large">480p</option>
+              <option value="medium">360p</option>
+            </select>
+          </div>
+          <div>
+            <label>⏱️ Yayın Gecikmesi (3 - 10 sn)</label>
+            <input type="number" id="new-stream-delay" min="3" max="10" value="3" required />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label>📂 Yayın Kategorisi</label>
+            <select id="new-stream-category" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--border);background:#121212;color:#fff;font-size:0.9rem;">
+              <option value="Müzik & Bağış">🎵 Müzik & Bağış</option>
+              <option value="Sohbet">💬 Sohbet</option>
+              <option value="Video & Reels">🎬 Video & Reels</option>
+              <option value="Oyun">🎮 Oyun</option>
+              <option value="Sunum & Eğitim">📚 Sunum & Eğitim</option>
+            </select>
+          </div>
+          <div>
+            <label>🎯 Başlangıç Bağış Hedefi (TL)</label>
+            <input type="number" id="new-stream-goal" min="0" value="0" placeholder="0 = kapalı" />
+          </div>
+        </div>
+        <button type="submit" class="btn red">➡️ Yayın Ekranına Geç</button>
+      </form>
+    </div>
+
+    <!-- AKTİF YAYINLAR LİSTESİ -->
+    <section class="active-streams-section">
+      <div class="section-head">
+        <h2>🔴 Aktif Yayınlar (<span id="active-streams-count">0</span>)</h2>
+        <button id="refresh-streams-btn" class="btn small">Yenile</button>
+      </div>
+      <div id="active-streams-grid" class="streams-grid">
+        <div class="muted">Şu an aktif yayın yok. İlk yayını sen açabilirsin!</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 3. CANLI YAYIN EKRANI (YouTube Watch Düzeni) -->
+  <div id="stream-screen" class="stream-screen hidden">
+    <div class="yt-layout">
+      <!-- SOL ANA SÜTUN (Video / Şarkı Oynatıcı + Detaylar + Sekmeler) -->
+      <div class="yt-main">
+        <!-- VİDEONUN ÜSTÜNDE BAĞIŞ HEDEFİ & TOP 5 HUD ÇUBUĞU -->
+        <div id="video-top-donation-hud" class="donation-hud hidden">
+          <div class="hud-pill"><span class="hud-label" id="hud-goal-title">BAĞIŞ HEDEFİ</span> <strong id="hud-goal-target">0 TL</strong></div>
+          <div class="hud-pill hud-gold"><span class="hud-label">KASA (GELEN)</span> <strong id="hud-goal-current">0 TL</strong></div>
+          <div class="hud-pill hud-top5" id="hud-top5-list">🏆 Henüz bağış yok</div>
+        </div>
+
+        <!-- VİDEO & ŞARKI OYNATICI ALANI -->
+        <div class="player-wrapper" id="player-wrapper">
+          <div id="reaction-layer" class="reaction-layer"></div>
+          <div id="province-badge" class="province-badge hidden"></div>
+          <div id="yt-player-container" class="yt-player-box">
+            <div id="yt-player-placeholder" class="player-placeholder">
+              <div class="big-music-icon">🎵</div>
+              <h3 id="placeholder-title">Henüz şarkı çalmıyor</h3>
+              <p class="muted">Bağış yaparak şarkı isteyebilir veya yayıncı olarak sınırsız şarkı ekleyebilirsiniz.</p>
+            </div>
+            <div id="yt-iframe-host"></div>
+          </div>
+        </div>
+
+        <!-- YAYINCI EKRAN DUYURUSU -->
+        <div id="stream-announcement-banner" class="incoming-request-alert hidden" style="background:rgba(62,166,255,0.25);border-color:var(--primary);animation:none;"></div>
+
+        <!-- GELEN ŞARKI İSTEĞİ 5 SANİYE KIRMIZI YANIP SÖNEN BİLDİRİM -->
+        <div id="incoming-request-alert" class="incoming-request-alert hidden"></div>
+
+        <!-- YAYINCI OYNATMA KONTROLLERİ (Geri / Oynat-Durdur / İleri / Ses / Sınırsız Şarkı Ekle) -->
+        <div id="streamer-player-bar" class="streamer-player-bar hidden">
+          <div class="ctrl-group" style="align-items:center;">
+            <button id="ctrl-prev" class="pill-btn">⏮ Geri</button>
+            <button id="ctrl-playpause" class="pill-btn red">⏯ Oynat / Durdur</button>
+            <button id="ctrl-next" class="pill-btn">⏭ İleri</button>
+            <button id="ctrl-random-song" class="pill-btn">🎲 Rastgele Şarkı</button>
+            <button id="ctrl-record-btn" class="pill-btn">⏺️ Yayını Kaydet</button>
+            <label style="display:flex;align-items:center;gap:6px;margin-left:auto;font-size:0.84rem;">
+              🔊 Ses:
+              <input type="range" id="ctrl-volume" min="0" max="100" value="80" style="width:110px;" />
+              <span id="ctrl-volume-val">80%</span>
+            </label>
+          </div>
+          <div class="quick-add-song">
+            <input type="text" id="streamer-song-search" placeholder="Yayıncı: Şarkı ara veya link yapıştır (YouTube, Instagram, TikTok, Spotify...)" />
+            <button id="streamer-song-search-btn" class="pill-btn">Ara</button>
+            <button id="streamer-publish-link-btn" class="pill-btn red">▶ Yayınla</button>
+          </div>
+          <div id="streamer-song-results" class="song-results hidden"></div>
+        </div>
+
+        <!-- CANLI VİDEOLU GÖRÜŞME (KAMERA & MİKROFON) -->
+        <div id="video-call-card" class="card" style="margin-top:10px;margin-bottom:0;">
+          <div class="card-header" style="margin-bottom:8px;">
+            <h3>📹 Canlı Görüntülü Görüşme</h3>
+            <div class="inline-group">
+              <button id="rtc-toggle-btn" class="pill-btn red">📹 Kamera & Mikrofon Aç</button>
+              <button id="rtc-screen-btn" class="pill-btn hidden">🖥️ Ekran Paylaş</button>
+              <button id="rtc-mute-btn" class="pill-btn hidden">🎤 Mikrofon Kapat</button>
+            </div>
+          </div>
+          <div id="video-call-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;">
+            <div class="muted" id="rtc-empty-msg">Henüz kamerasını açan yok.</div>
+          </div>
+        </div>
+
+        <!-- GELEN ŞARKI BAĞIŞLARI (VİDEONUN ALTINDA SABİT VE HEP AÇIK) -->
+        <div id="pinned-pending-card" class="card highlight-card hidden" style="margin-top:10px;margin-bottom:0;">
+          <div class="card-header" style="margin-bottom:8px;">
+            <h3>💰 Gelen Şarkı Bağışları (Listeye eklensin mi?)</h3>
+          </div>
+          <div id="pending-songs" class="pending-list"><div class="muted">Onay bekleyen şarkı bağışı yok.</div></div>
+        </div>
+
+        <!-- YAYIN BAŞLIĞI VE AKSİYON ÇUBUĞU (YouTube Tarzı) -->
+        <div class="stream-meta-bar">
+          <h1 id="stream-title-heading">Yayın Başlığı</h1>
+          <div class="stream-meta-row">
+            <div class="streamer-chip">
+              <div class="avatar-circle" id="streamer-avatar">Y</div>
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <div class="streamer-name" id="streamer-name-label">Yayıncı</div>
+                  <button id="follow-streamer-btn" class="btn small primary hidden">⭐ Takip Et (<span id="follower-count-label">0</span>)</button>
+                  <button id="addfriend-streamer-btn" class="btn small hidden">➕ Arkadaş Ekle</button>
+                </div>
+                <div class="muted" style="font-size:0.8rem;">
+                  🔴 <span id="stream-viewer-count">1</span> izleyici
+                  • ⏱️ <span id="stream-uptime-badge">00:00:00</span>
+                  <span id="stream-slowmode-badge" class="hidden"> • 🐢 Yavaş Mod</span>
+                </div>
+              </div>
+              <div id="connected-accounts-badges" class="connected-badges"></div>
+            </div>
+
+            <div class="action-pills">
+              <button id="like-stream-btn" class="pill-btn">👍 <span id="stream-likes-count">0</span></button>
+              <button id="share-stream-btn" class="pill-btn" title="Yayın Linkini Kopyala">📋 Paylaş</button>
+              <button id="cinema-mode-btn" class="pill-btn" title="Sinema Modu">📺 Sinema</button>
+              <button id="fullscreen-btn" class="pill-btn" title="Tam Ekran">⛶ Tam Ekran</button>
+              <select id="quality-select" class="pill-btn" title="Video Kalitesi" style="background:var(--surface-2);color:#fff;">
+                <option value="default">🎞️ Kalite: Oto</option>
+                <option value="hd1080">1080p HD</option>
+                <option value="hd720">720p HD</option>
+                <option value="large">480p</option>
+                <option value="medium">360p</option>
+              </select>
+              <button id="sfx-toggle-btn" class="pill-btn" title="Bildirim Sesleri">🔔 Ses Açık</button>
+              <div class="emoji-bar">
+                <button class="emoji-btn" data-emoji="❤️">❤️</button>
+                <button class="emoji-btn" data-emoji="🔥">🔥</button>
+                <button class="emoji-btn" data-emoji="👏">👏</button>
+                <button class="emoji-btn" data-emoji="🎵">🎵</button>
+                <button class="emoji-btn" data-emoji="😂">😂</button>
+              </div>
+              <button id="end-stream-btn" class="pill-btn danger-outline hidden">Yayını Kapat</button>
+            </div>
+          </div>
+          <p id="stream-desc-text" class="stream-desc"></p>
+          <p id="streamer-about-box" class="stream-desc hidden" style="margin-top:6px;border-left:3px solid var(--primary);"></p>
+
+          <div id="stream-stats-bar" class="chip-list" style="margin-top:8px;">
+            <span class="chip">💰 Toplam Bağış: <strong id="stat-donations">0 TL</strong></span>
+            <span class="chip">💬 Mesaj: <strong id="stat-messages">0</strong></span>
+            <span class="chip">🎵 Çalan Şarkı: <strong id="stat-songs">0</strong></span>
+          </div>
+        </div>
+
+        <!-- ALT SEKMELER -->
+        <div class="sub-tabs">
+          <button class="sub-tab active" data-tab="tab-queue">🎵 Şarkı Listesi</button>
+          <button class="sub-tab" data-tab="tab-donors">🏆 Top Bağışçılar</button>
+          <button class="sub-tab" data-tab="tab-poll">📊 Canlı Anket</button>
+          <button class="sub-tab" data-tab="tab-instream">🎙️ Yayındakiler (<span id="instream-count">0</span>/10)</button>
+          <button class="sub-tab" id="tab-btn-library" data-tab="tab-library">📚 Kitaplık / Dosya Gönder</button>
+          <button class="sub-tab hidden" id="tab-btn-streamer" data-tab="tab-streamer">👑 Yayıncı Paneli</button>
+        </div>
+
+        <!-- SEKME 1: ŞARKI LİSTESİ -->
+        <div id="tab-queue" class="tab-panel card">
+          <div class="card-header">
+            <h3>🎧 Şu An Çalan & Sıradaki Şarkılar</h3>
+          </div>
+          <div id="now-playing-info" class="now-playing-row muted">Şu an çalan şarkı yok.</div>
+          <div id="cohost-pending-box" class="hidden" style="margin-top:12px;">
+            <h4 class="sub-title" style="color:var(--gold);">💰 Onay Bekleyen Şarkı Bağışları (Yayındakiler Kabul Edebilir)</h4>
+            <div id="cohost-pending-songs" class="pending-list"></div>
+          </div>
+          <h4 class="sub-title">Sıradaki Şarkılar</h4>
+          <ul id="playlist-list" class="playlist-list"><li class="muted">Liste boş.</li></ul>
+        </div>
+
+        <!-- SEKME 2: TOP BAĞIŞÇILAR -->
+        <div id="tab-donors" class="tab-panel card hidden">
+          <h3>🏆 En Çok Bağış Yapanlar</h3>
+          <ul id="top-donors-list" class="playlist-list"><li class="muted">Henüz bağış yapılmadı.</li></ul>
+        </div>
+
+        <!-- SEKME 3: CANLI ANKET -->
+        <div id="tab-poll" class="tab-panel card hidden">
+          <h3>📊 Canlı Anket</h3>
+          <div id="poll-display" class="muted">Şu an aktif bir anket yok.</div>
+          <div id="poll-creator" class="poll-creator hidden">
+            <hr class="sep" />
+            <h4>Yeni Anket Başlat</h4>
+            <input type="text" id="poll-question" placeholder="Anket sorusu..." />
+            <input type="text" id="poll-opt-1" placeholder="1. Seçenek" />
+            <input type="text" id="poll-opt-2" placeholder="2. Seçenek" />
+            <input type="text" id="poll-opt-3" placeholder="3. Seçenek (opsiyonel)" />
+            <div class="inline-group">
+              <button id="create-poll-btn" class="btn primary small">Anketi Başlat</button>
+              <button id="close-poll-btn" class="btn danger small">Anketi Kapat</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEKME 4: YAYINDAKİLER -->
+        <div id="tab-instream" class="tab-panel card hidden">
+          <h3>🎙️ Yayına Eklenen Kullanıcılar (Maks. 10)</h3>
+          <div id="instream-users" class="chip-list"><span class="muted">Henüz kullanıcı eklenmedi.</span></div>
+        </div>
+
+        <!-- SEKME 4b: KİTAPLIK MODU (Yayıncı Depolama + İzleyiciden Yayıncıya Dosya Gönderme) -->
+        <div id="tab-library" class="tab-panel card hidden">
+          <div id="viewer-library-submit-box" class="hidden">
+            <div class="card-header">
+              <h3>📤 Yayıncıya Dosya Gönder (Sadece Yayıncı Görür)</h3>
+            </div>
+            <p class="muted" style="margin-top:0;">Fotoğraf, video veya belgeyi sadece yayıncıya gönderebilirsiniz; yayıncı onaylarsa kendi kitaplığına ekler.</p>
+            <div class="inline-group">
+              <input type="file" id="viewer-submit-file" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" style="flex:1;" />
+              <button type="button" id="viewer-submit-btn" class="btn primary small">📤 Yayıncıya Gönder</button>
+            </div>
+          </div>
+
+          <div id="streamer-library-box" class="hidden">
+            <div class="card-header">
+              <h3>📚 Medya Kitaplığı (Sunucu Depolama)</h3>
+            </div>
+            <p class="muted" style="margin-top:0;">Cihazınızdan görsel, video, ses, PDF, Word, Excel veya PowerPoint sunum dosyası yükleyip tek tıkla yayında gösterebilirsiniz (Maks. 200 MB).</p>
+            <div class="inline-group" style="margin-bottom:10px;">
+              <input type="file" id="library-file-input" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" style="flex:1;" />
+              <button type="button" id="library-upload-btn" class="btn primary small">⬆️ Dosya Yükle</button>
+            </div>
+            <div class="inline-group" style="margin-bottom:14px;">
+              <input type="file" id="library-folder-input" webkitdirectory directory multiple style="flex:1;" />
+              <button type="button" id="library-folder-btn" class="btn warning small">📁 Klasör Paylaş</button>
+            </div>
+
+            <div id="library-pending-section" class="hidden" style="margin-bottom:14px;">
+              <h4 style="color:var(--gold);margin:0 0 8px;">📩 İzleyicilerden Gelen Dosyalar (Kitaplığa Eklensin mi?)</h4>
+              <div id="library-pending-list" class="playlist-list"></div>
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <h4 style="color:var(--primary);margin:0 0 8px;">📼 Geçmiş 3 Yayın Kaydım (Tekrar İzle / Tekrar Yayınla)</h4>
+              <div id="recordings-list" class="playlist-list"><div class="muted">Henüz kaydedilmiş yayın yok.</div></div>
+            </div>
+
+            <div id="library-list" class="playlist-list">
+              <div class="muted">Kitaplığınız şu an boş.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEKME 5: YAYINCI PANELİ (Tıklanınca Genişleyen Akordeon Gruplar) -->
+        <div id="tab-streamer" class="tab-panel hidden">
+          <!-- ARKA TEMA -->
+          <details class="card accordion-card">
+            <summary>🎨 Arka Tema</summary>
+            <div id="classic-themes-box" class="chip-list" style="margin-top:12px;">
+              <button class="pill-btn" onclick="applyTheme('classic','dark')">Gece Siyahı</button>
+              <button class="pill-btn" onclick="applyTheme('classic','purple')">Neon Mor</button>
+              <button class="pill-btn" onclick="applyTheme('classic','ocean')">Okyanus Mavisi</button>
+              <button class="pill-btn" onclick="applyTheme('classic','sunset')">Gün Batımı</button>
+            </div>
+          </details>
+
+          <!-- BAĞIŞ HEDEFİ, EKRAN DUYURUSU & SOHBET KİLİDİ -->
+          <details class="card accordion-card">
+            <summary>🎯 Bağış Hedefi, Ekran Duyurusu & Sohbet Kilidi</summary>
+            <div class="form-grid" style="margin-top:12px;">
+              <div class="inline-group">
+                <input type="text" id="goal-title-input" placeholder="Bağış hedefi ismi (örn: Yeni Mikrofon)" />
+                <input type="number" id="goal-input" min="0" placeholder="Hedef (TL, 0 = gizle)" style="max-width:150px;" />
+                <button id="save-goal-btn" class="btn primary small">Kaydet</button>
+              </div>
+              <div class="inline-group">
+                <input type="text" id="announce-input" placeholder="Ekranda anlık duyuru yayınla..." />
+                <button id="announce-btn" class="btn warning small">📢 Duyur</button>
+              </div>
+              <div>
+                <button id="toggle-chat-lock-btn" class="btn small">🔒 Sohbeti Kilitle / Aç</button>
+              </div>
+            </div>
+          </details>
+
+          <!-- SES EFEKTLERİ ÖZELLEŞTİRME -->
+          <details class="card accordion-card">
+            <summary>🔊 Ses Efektleri Özelleştirme</summary>
+            <div class="form-grid" style="margin-top:12px;">
+              <div class="inline-group">
+                <label style="min-width:130px;font-size:0.82rem;">Üye Mesaj Sesi:</label>
+                <select id="snd-member" style="flex:1;padding:6px;border-radius:6px;background:#121212;color:#fff;border:1px solid var(--border);">
+                  <option value="pop">Yumuşak Pop</option>
+                  <option value="drop">Su Damlası</option>
+                  <option value="click">Kısa Klik</option>
+                  <option value="none">Kapalı</option>
+                </select>
+                <button type="button" class="btn small" onclick="playNamedSound($('snd-member').value)">🔊</button>
+              </div>
+              <div class="inline-group">
+                <label style="min-width:130px;font-size:0.82rem;">Misafir Mesaj Sesi:</label>
+                <select id="snd-guest" style="flex:1;padding:6px;border-radius:6px;background:#121212;color:#fff;border:1px solid var(--border);">
+                  <option value="beep">Kısa Bip</option>
+                  <option value="double">Çift Tık</option>
+                  <option value="bell">Yumuşak Zil</option>
+                  <option value="none">Kapalı</option>
+                </select>
+                <button type="button" class="btn small" onclick="playNamedSound($('snd-guest').value)">🔊</button>
+              </div>
+              <div class="inline-group">
+                <label style="min-width:130px;font-size:0.82rem;">Bağış (1-49 TL):</label>
+                <select id="snd-smalldon" style="flex:1;padding:6px;border-radius:6px;background:#121212;color:#fff;border:1px solid var(--border);">
+                  <option value="coin">Bozuk Para</option>
+                  <option value="chime">Kısa Melodi</option>
+                  <option value="bell">Zil</option>
+                </select>
+                <button type="button" class="btn small" onclick="playNamedSound($('snd-smalldon').value)">🔊</button>
+              </div>
+              <div class="inline-group">
+                <label style="min-width:130px;font-size:0.82rem;">Bağış (50-999 TL):</label>
+                <select id="snd-middon" style="flex:1;padding:6px;border-radius:6px;background:#121212;color:#fff;border:1px solid var(--border);">
+                  <option value="melody">Altın Melodi</option>
+                  <option value="fanfare">Fanfar</option>
+                  <option value="coin">Bozuk Para</option>
+                </select>
+                <button type="button" class="btn small" onclick="playNamedSound($('snd-middon').value)">🔊</button>
+              </div>
+              <div class="inline-group">
+                <label style="min-width:130px;font-size:0.82rem;">Büyük Bağış (1000+):</label>
+                <select id="snd-bigdon" style="flex:1;padding:6px;border-radius:6px;background:#121212;color:#fff;border:1px solid var(--border);">
+                  <option value="royal">Kraliyet Fanfarı</option>
+                  <option value="fanfare">Fanfar</option>
+                  <option value="melody">Altın Melodi</option>
+                </select>
+                <button type="button" class="btn small" onclick="playNamedSound($('snd-bigdon').value)">🔊</button>
+              </div>
+              <button type="button" id="save-sounds-btn" class="btn primary small">Ses Ayarlarını Kaydet</button>
+            </div>
+          </details>
+
+          <!-- YOUTUBE & SPOTIFY HESAP BAĞLA -->
+          <details class="card accordion-card">
+            <summary>🔗 YouTube & Spotify Hesap Bağlantıları</summary>
+            <div class="form-grid" style="margin-top:12px;">
+              <div>
+                <label>YouTube Kanalı / Hesap Adı</label>
+                <input type="text" id="conn-youtube" placeholder="Örn: @kanaliniz veya YouTube linki" />
+              </div>
+              <div>
+                <label>Spotify Hesabı / Çalma Listesi</label>
+                <input type="text" id="conn-spotify" placeholder="Örn: Spotify kullanıcı adı veya linki" />
+              </div>
+              <button id="save-connections-btn" class="btn primary small">Hesapları Bağla / Kaydet</button>
+            </div>
+          </details>
+
+          <!-- SABİTLENMİŞ MESAJ -->
+          <details class="card accordion-card">
+            <summary>📌 Sohbete Sabitlenmiş Mesaj</summary>
+            <div class="inline-group" style="margin-top:12px;">
+              <input type="text" id="pin-msg-input" placeholder="Sohbetin en üstüne sabitlenecek duyuru..." />
+              <button id="pin-msg-btn" class="btn primary small">Sabitle</button>
+            </div>
+          </details>
+
+          <!-- FİLTRE VE YAVAŞ MOD -->
+          <details class="card accordion-card">
+            <summary>🛡️ Mesaj Filtreleri & Yavaş Mod</summary>
+            <div class="settings-grid" style="margin-top:12px;">
+              <label class="checkbox-row">
+                <input type="checkbox" id="setting-auto-profanity" />
+                <span>Otomatik küfür ve istenmeyen mesaj filtresi</span>
+              </label>
+              <div class="inline-group">
+                <label>Yavaş Mod (0 - 500 sn):</label>
+                <input type="number" id="setting-slowmode" min="0" max="500" value="3" style="max-width:110px;" />
+              </div>
+              <div class="inline-group">
+                <input type="text" id="manual-word-input" placeholder="Manuel yasaklı kelime ekle..." />
+                <button id="add-manual-word-btn" class="btn small">Ekle</button>
+              </div>
+              <div id="manual-words-list" class="chip-list"></div>
+              <button id="save-settings-btn" class="btn primary small">Filtre Ayarlarını Kaydet</button>
+            </div>
+          </details>
+
+          <!-- BİLDİRİMLER -->
+          <details class="card accordion-card">
+            <summary>🔔 Gizlenen Mesaj Bildirimleri</summary>
+            <ul id="streamer-notifications" class="notif-list" style="margin-top:12px;"><li class="muted">Henüz bildirim yok.</li></ul>
+          </details>
+
+          <!-- KULLANICI & YETKİ YÖNETİMİ -->
+          <details class="card accordion-card">
+            <summary>👥 Kullanıcı, Yetki & Engel Yönetimi</summary>
+            <div style="margin-top:12px;">
+              <div style="margin-bottom:10px;">
+                <button id="reset-stream-bans-btn" class="btn small">Yayın Engellerini Sıfırla</button>
+              </div>
+              <div id="users-admin-list" class="users-admin-list"></div>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- SAĞ SÜTUN: CANLI SOHBET & BAĞIŞ (YouTube Live Chat Tarzı) -->
+      <aside class="yt-chat card">
+        <div class="card-header">
+          <h3>💬 Canlı Sohbet</h3>
+          <span class="muted" style="font-size:0.8rem;">Bağış & Şarkı</span>
+        </div>
+
+        <div id="pinned-banner" class="pinned-banner hidden"></div>
+        <div id="chat-poll-widget" class="hidden" style="background:#141a29;border:1.5px solid #2979ff;border-radius:10px;padding:10px;margin-bottom:8px;"></div>
+        <div id="chat-messages" class="chat-messages"></div>
+
+        <div class="composer">
+          <div class="mode-switch">
+            <button id="mode-msg-btn" class="mode-btn active">Mesaj</button>
+            <button id="mode-donate-btn" class="mode-btn">💰 Bağış & Şarkı</button>
+          </div>
+
+          <div id="donation-box" class="donation-box hidden">
+            <div class="amount-presets">
+              <button type="button" class="amt-btn" data-amt="1">1 TL</button>
+              <button type="button" class="amt-btn" data-amt="5">5 TL</button>
+              <button type="button" class="amt-btn" data-amt="10">10 TL</button>
+              <button type="button" class="amt-btn" data-amt="25">25 TL</button>
+              <button type="button" class="amt-btn" data-amt="50">50 TL</button>
+              <button type="button" class="amt-btn" data-amt="100">100 TL</button>
+              <button type="button" class="amt-btn" data-amt="1000">1000 TL</button>
+            </div>
+            <div class="inline-group">
+              <input type="number" id="custom-amount" min="1" max="1000000" placeholder="Özel tutar (1 - 1.000.000 TL)" />
+              <span>TL</span>
+            </div>
+            <label class="checkbox-row" style="font-size:0.82rem;">
+              <input type="checkbox" id="include-song-checkbox" checked />
+              <span>🎵 Tam versiyon şarkı iste</span>
+            </label>
+            <div id="song-picker" class="song-picker">
+              <input type="text" id="media-link-input" placeholder="🔗 Link yapıştır (YouTube, Spotify, Instagram, Facebook, X, Fotoğraf/Video)" />
+              <div class="inline-group">
+                <input type="text" id="song-search-input" placeholder="veya şarkıcı / şarkı adı ara..." />
+                <button type="button" id="song-search-btn" class="btn small">Ara</button>
+              </div>
+              <div id="song-search-results" class="song-results hidden"></div>
+              <div id="selected-song-preview" class="selected-song hidden"></div>
+              <div class="manual-song-inputs">
+                <input type="text" id="manual-artist" placeholder="Şarkıcı" />
+                <input type="text" id="manual-title" placeholder="Şarkı adı" />
+              </div>
+            </div>
+          </div>
+
+          <div class="chip-list" style="margin-bottom:6px;">
+            <button type="button" class="btn small quick-msg-btn" data-emoji="🔥">🔥 Efsane!</button>
+            <button type="button" class="btn small quick-msg-btn" data-emoji="🚀">🚀 Süper!</button>
+            <button type="button" class="btn small quick-msg-btn" data-emoji="💎">💎 Kral!</button>
+            <button type="button" class="btn small quick-msg-btn" data-emoji="🎵">🎵 Harika Şarkı!</button>
+            <button type="button" class="btn small quick-msg-btn" data-emoji="❤️">❤️</button>
+            <button type="button" id="open-gif-sticker-btn" class="btn small primary">🎭 GIF / Sticker</button>
+          </div>
+          <form id="chat-form" class="chat-form">
+            <input type="text" id="chat-input" placeholder="Sohbete bir şeyler yaz..." maxlength="500" />
+            <button type="submit" class="btn red">Gönder</button>
+          </form>
+          <div id="chat-error" class="error-text hidden"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- 100.000 TL+ GLOBAL MEGA BAĞIŞ DUYURUSU (TÜM YAYINLARDA 8 SANİYE) -->
+  <div id="global-mega-donation" class="donation-overlay-alert hidden" style="position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:99;background:linear-gradient(135deg,#8e001c,#ff0033,#f5b942);border:2.5px solid #fff;"></div>
+
+  <!-- YAYINCIYA GELEN KAMERA/MİKROFON KATILMA İSTEĞİ (15 SN, 5 KEZ ORTA TİTREŞİM) -->
+  <div id="rtc-request-alert" class="rtc-request-alert hidden"></div>
+
+  <!-- BAĞIŞ GELDİĞİNDE 10 SANİYE EKRANDA TİTREYEN BİLDİRİM -->
+  <div id="donation-overlay-alert" class="donation-overlay-alert hidden"></div>
+
+  <!-- 5 ADIMLI YAYIN ÖĞRETİCİ & GERİ SAYIM MODALI -->
+  <div id="stream-tutorial-modal" class="modal hidden" style="z-index:97;align-items:flex-end;padding-bottom:28px;pointer-events:auto;">
+    <div class="modal-card" style="max-width:480px;text-align:center;border:2px solid #ff0033;box-shadow:0 14px 40px rgba(0,0,0,0.75);">
+      <div id="tut-step-badge" class="pill-tag" style="margin:0 0 10px;">Adım 1 / 5</div>
+      <div id="tut-icon" style="font-size:3rem;margin-bottom:8px;">🎵</div>
+      <h2 id="tut-title" style="margin:0 0 8px;">Şarkı & Medya Kontrolü</h2>
+      <p id="tut-desc" class="muted" style="line-height:1.5;margin-bottom:18px;"></p>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button type="button" id="tut-cancel-btn" class="btn small">Vazgeç</button>
+        <button type="button" id="tut-next-btn" class="btn red">İleri (1/5) ➡️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- YAYIN BAŞLIYOR GERİ SAYIM EKRANI -->
+  <div id="starting-overlay" class="modal hidden" style="z-index:94;">
+    <div class="modal-card" style="text-align:center;border:2px solid #2ba640;">
+      <h2 style="color:#2ba640;margin:0 0 10px;">🔴 Yayın Başlıyor...</h2>
+      <div id="starting-countdown-num" style="font-size:4.8rem;font-weight:900;color:#fff;line-height:1.1;">3</div>
+      <p class="muted" style="margin-top:10px;">Seçtiğiniz gecikme süresi hazırlanıyor.</p>
+    </div>
+  </div>
+
+  <!-- YAYIN SONLANIYOR 3-2-1 GERİ SAYIM EKRANI -->
+  <div id="ending-overlay" class="modal hidden" style="z-index:90;">
+    <div class="modal-card" style="text-align:center;border:2px solid #ff0033;">
+      <h2 style="color:#ff4e45;margin:0 0 10px;">🔴 Yayın Sonlanıyor...</h2>
+      <div id="ending-countdown-num" style="font-size:4.5rem;font-weight:900;color:#fff;line-height:1.1;">3</div>
+      <p class="muted" style="margin-top:10px;">Birazdan lobiye yönlendirileceksiniz.</p>
+    </div>
+  </div>
+
+  <!-- DESTEK MODALI (Yapay Zeka Desteği & E-posta ile İletişim) -->
+  <div id="support-modal" class="modal hidden" style="z-index:96;">
+    <div class="modal-card" style="max-width:480px;">
+      <div class="card-header">
+        <h2>🆘 Destek Merkezi</h2>
+        <button onclick="$('support-modal').classList.add('hidden')" class="btn small">Kapat</button>
+      </div>
+      <div class="sub-tabs" style="margin-top:0;">
+        <button type="button" class="sub-tab active sup-tab-btn" data-suptab="sup-pane-ai">🤖 Yapay Zeka Desteği</button>
+        <button type="button" class="sub-tab sup-tab-btn" data-suptab="sup-pane-email">📧 E-posta ile İletişim</button>
+      </div>
+
+      <div id="sup-pane-ai" class="sup-pane">
+        <div id="sup-ai-chat" style="height:220px;overflow-y:auto;background:#121212;padding:10px;border-radius:10px;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
+          <div style="background:#272727;padding:8px 10px;border-radius:8px;font-size:0.86rem;">🤖 Merhaba! Ben MüzikCanlı TR Yapay Zeka Destek Asistanıyım. Yayın açma, bağış, kitaplık, ayarlar veya herhangi bir konuda soru sorabilirsiniz!</div>
+        </div>
+        <form id="sup-ai-form" class="chat-form">
+          <input type="text" id="sup-ai-input" placeholder="Sorunuzu yazın..." />
+          <button type="submit" class="btn primary">Sor</button>
+        </form>
+      </div>
+
+      <div id="sup-pane-email" class="sup-pane hidden">
+        <form id="sup-email-form" class="auth-form">
+          <label>Konu</label>
+          <input type="text" id="sup-email-subject" placeholder="Örn: Hesap / Yayın Desteği" required />
+          <label>E-posta Adresiniz (Geri dönüş için)</label>
+          <input type="email" id="sup-email-from" placeholder="ornek@gmail.com" />
+          <label>Mesajınız</label>
+          <input type="text" id="sup-email-msg" placeholder="Sorununuzu veya talebinizi yazın..." required />
+          <button type="submit" class="btn primary full">📧 Destek E-postası Gönder</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARKADAŞLAR ARASI ÖZEL MESAJ (DM) MODALI -->
+  <div id="dm-modal" class="modal hidden" style="z-index:96;">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="card-header">
+        <h2 id="dm-title">💌 Özel Mesaj</h2>
+        <button onclick="$('dm-modal').classList.add('hidden')" class="btn small">Kapat</button>
+      </div>
+      <div id="dm-messages" style="height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;background:#121212;padding:10px;border-radius:10px;margin-bottom:10px;"></div>
+      <form id="dm-form" class="chat-form">
+        <input type="text" id="dm-input" placeholder="Özel mesaj yaz..." maxlength="500" />
+        <button type="submit" class="btn primary">Gönder</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- GIF & STICKER GÖNDERME VE YAPMA MODALI -->
+  <div id="gif-sticker-modal" class="modal hidden" style="z-index:95;">
+    <div class="modal-card" style="max-width:520px;max-height:86vh;overflow-y:auto;">
+      <div class="card-header">
+        <h2>🎭 GIF & Sticker Merkezi</h2>
+        <button onclick="$('gif-sticker-modal').classList.add('hidden')" class="btn small">Kapat</button>
+      </div>
+      <div class="sub-tabs" style="margin-top:0;">
+        <button type="button" class="sub-tab active gs-tab-btn" data-gstab="gs-pane-stickers">🎭 Stickerlar</button>
+        <button type="button" class="sub-tab gs-tab-btn" data-gstab="gs-pane-gifs">🎬 GIF Gönder</button>
+        <button type="button" class="sub-tab gs-tab-btn" data-gstab="gs-pane-maker">✨ Sticker / GIF Yap</button>
+      </div>
+
+      <!-- 1. HAZIR STICKERLAR -->
+      <div id="gs-pane-stickers" class="gs-pane">
+        <div id="preset-stickers-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;"></div>
+      </div>
+
+      <!-- 2. GIF GÖNDER -->
+      <div id="gs-pane-gifs" class="gs-pane hidden">
+        <div class="inline-group" style="margin-bottom:10px;">
+          <input type="text" id="custom-gif-url" placeholder="GIF linki yapıştır (.gif)..." />
+          <button type="button" id="send-custom-gif-btn" class="btn small primary">Gönder</button>
+        </div>
+        <div id="preset-gifs-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;"></div>
+      </div>
+
+      <!-- 3. KENDİ STICKER / GIF'İNİ YAP -->
+      <div id="gs-pane-maker" class="gs-pane hidden">
+        <div class="form-grid">
+          <canvas id="sticker-maker-canvas" width="240" height="240" style="width:180px;height:180px;border-radius:14px;border:2px solid var(--primary);margin:0 auto;display:block;background:#1a1a2e;"></canvas>
+          <input type="file" id="maker-img-input" accept="image/*" />
+          <input type="text" id="maker-top-text" placeholder="Üst yazı (örn: EFSANE!)" maxlength="24" />
+          <input type="text" id="maker-bot-text" placeholder="Alt yazı (örn: MÜZİKCANLI)" maxlength="24" />
+          <div class="inline-group">
+            <label class="muted">Arka Plan:</label>
+            <input type="color" id="maker-bg-color" value="#6c5ce7" style="width:50px;height:32px;border:0;" />
+            <label class="muted">Efekt:</label>
+            <select id="maker-anim" style="flex:1;padding:6px;border-radius:6px;background:#121212;color:#fff;border:1px solid var(--border);">
+              <option value="bounce">Zıplayan (GIF)</option>
+              <option value="shake">Titreyen (GIF)</option>
+              <option value="none">Sabit Sticker</option>
+            </select>
+          </div>
+          <button type="button" id="maker-send-btn" class="btn red full">🚀 Oluştur ve Sohbete Gönder</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARKADAŞLAR & AKTİF KULLANICILAR MODALI -->
+  <div id="friends-modal" class="modal hidden">
+    <div class="modal-card" style="max-width:580px;max-height:88vh;overflow-y:auto;">
+      <div class="card-header">
+        <h2>👥 Arkadaşlar & Aktif Kullanıcılar</h2>
+        <button onclick="$('friends-modal').classList.add('hidden')" class="btn small">Kapat</button>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+        <button type="button" id="share-my-profile-btn" class="btn small primary">📋 Profilimi Paylaş</button>
+        <span id="friends-my-username" class="chip" style="font-weight:700;"></span>
+        <button type="button" onclick="loadFriendsData()" class="btn small">🔄 Yenile</button>
+      </div>
+
+      <!-- KULLANICI ADIYLA ARA & ARKADAŞ EKLE -->
+      <div class="card" style="padding:12px;">
+        <h3 style="margin:0 0 8px;font-size:0.95rem;">🔍 Kullanıcı Adıyla Ara & Arkadaş Ekle</h3>
+        <div class="inline-group">
+          <input type="text" id="friend-search-input" placeholder="Kullanıcı adı veya isim ara..." />
+          <button type="button" id="friend-search-btn" class="btn small primary">Ara</button>
+        </div>
+        <div id="friend-search-results" class="users-admin-list" style="margin-top:8px;"></div>
+      </div>
+
+      <!-- GELEN ARKADAŞLIK İSTEKLERİ -->
+      <div class="card" style="padding:12px;">
+        <h3 style="margin:0 0 8px;font-size:0.95rem;">📩 Gelen Arkadaşlık İstekleri</h3>
+        <div id="friends-incoming-list" class="users-admin-list"><div class="muted">Bekleyen istek yok.</div></div>
+      </div>
+
+      <!-- ŞU AN AKTİF KULLANICILAR -->
+      <div class="card" style="padding:12px;">
+        <h3 style="margin:0 0 8px;font-size:0.95rem;">🟢 Şu An Aktif Kullanıcılar</h3>
+        <div id="friends-online-list" class="users-admin-list"><div class="muted">Şu an başka aktif kullanıcı yok.</div></div>
+      </div>
+
+      <!-- ARKADAŞLARIM -->
+      <div class="card" style="padding:12px;margin-bottom:0;">
+        <h3 style="margin:0 0 8px;font-size:0.95rem;">👥 Arkadaşlarım</h3>
+        <div id="friends-accepted-list" class="users-admin-list"><div class="muted">Henüz arkadaş eklenmedi.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KULLANICI PROFİL & MODERASYON KARTI (Kullanıcı adına dokununca açılır) -->
+  <div id="user-profile-modal" class="modal hidden">
+    <div class="modal-card" style="max-width:400px;">
+      <div class="card-header">
+        <h2 id="upm-title">👤 Kullanıcı Profili</h2>
+        <button onclick="$('user-profile-modal').classList.add('hidden')" class="btn small">Kapat</button>
+      </div>
+      <div id="upm-body" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- GELİŞMİŞ AYARLAR MODALI (Hesap, Uygulama, Yayın, Engeller) -->
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-card" style="max-width:560px;max-height:88vh;overflow-y:auto;">
+      <div class="card-header">
+        <h2>⚙️ Ayarlar</h2>
+        <button id="close-settings-modal" class="btn small">Kapat</button>
+      </div>
+
+      <div class="sub-tabs" style="margin-top:0;">
+        <button type="button" class="sub-tab active set-tab-btn" data-settab="set-pane-account">👤 Hesap</button>
+        <button type="button" class="sub-tab set-tab-btn" data-settab="set-pane-app">📱 Uygulama</button>
+        <button type="button" class="sub-tab set-tab-btn" data-settab="set-pane-stream">🎙️ Yayın</button>
+        <button type="button" class="sub-tab set-tab-btn" data-settab="set-pane-bans">🚫 Engeller</button>
+      </div>
+
+      <!-- 1. HESAP AYARLARI -->
+      <div id="set-pane-account" class="set-pane">
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;background:#121212;padding:10px;border-radius:10px;border:1px solid var(--border);">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div id="set-avatar-preview-wrap">
+              <img id="set-avatar-preview" src="" alt="" class="hidden" style="width:48px;height:48px;border-radius:50%;object-fit:cover;" />
+            </div>
+            <div style="flex:1;">
+              <label style="font-size:0.8rem;color:var(--muted);display:block;margin-bottom:4px;">🖼️ Profil Fotoğrafı veya 3 sn Kısa Video</label>
+              <div class="inline-group">
+                <input type="file" id="avatar-file-input" accept="image/*,video/*" style="font-size:0.8rem;" />
+                <button type="button" id="upload-avatar-btn" class="btn small primary">Yükle</button>
+              </div>
+            </div>
+          </div>
+          <!-- 3 SANİYEDEN UZUN VİDEO KIRPMA AYARI -->
+          <div id="avatar-trim-box" class="hidden" style="border-top:1px solid var(--border);padding-top:8px;">
+            <div class="muted" style="font-size:0.78rem;margin-bottom:6px;">✂️ Video 3 saniyeden uzun! Kullanmak istediğiniz 3 saniyelik aralığı seçin:</div>
+            <video id="avatar-trim-preview" muted playsinline style="width:120px;height:120px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 8px;border:2px solid var(--primary);"></video>
+            <div class="inline-group">
+              <span class="muted" style="font-size:0.78rem;">Başlangıç: <strong id="avatar-trim-start-val">0.0 sn</strong></span>
+              <input type="range" id="avatar-trim-start" min="0" max="10" step="0.1" value="0" style="flex:1;" />
+            </div>
+          </div>
+        </div>
+        <form id="user-settings-form" class="auth-form">
+          <label>Görünen Ad</label>
+          <input type="text" id="set-displayname" required />
+          <label>Kullanıcı Adı</label>
+          <input type="text" id="set-username" required />
+          <label>İsim Soyisim</label>
+          <input type="text" id="set-fullname" placeholder="Örn: Emre Yılmaz" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div>
+              <label>Cinsiyet</label>
+              <select id="set-gender" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);background:#121212;color:#fff;">
+                <option value="">Belirtilmemiş</option>
+                <option value="Erkek">Erkek</option>
+                <option value="Kadın">Kadın</option>
+                <option value="Diğer">Diğer</option>
+              </select>
+            </div>
+            <div>
+              <label>Bulunduğu İl</label>
+              <input type="text" id="set-city" placeholder="Örn: Eskişehir" />
+            </div>
+          </div>
+          <label>Hakkımda (Yayıncı Biyografisi)</label>
+          <input type="text" id="set-aboutme" placeholder="Kendiniz hakkında kısa bilgi..." maxlength="300" />
+          <hr class="sep" />
+          <label>Mevcut Şifre (şifre değiştirmek için)</label>
+          <input type="password" id="set-curpass" placeholder="Değiştirmek istemiyorsanız boş bırakın" />
+          <label>Yeni Şifre</label>
+          <input type="password" id="set-newpass" placeholder="En az 4 karakter" />
+          <button type="submit" class="btn primary full">Değişiklikleri Kaydet</button>
+        </form>
+        <div id="settings-msg" class="muted" style="margin-top:10px;"></div>
+      </div>
+
+      <!-- 2. UYGULAMA AYARLARI -->
+      <div id="set-pane-app" class="set-pane hidden">
+        <div class="settings-grid">
+          <label class="checkbox-row">
+            <input type="checkbox" id="app-set-sfx" checked />
+            <span>🔔 Mesaj ve bağış ses efektleri açık</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="app-set-vibrate" checked />
+            <span>📳 Titreşim ve sallanma efektleri açık</span>
+          </label>
+          <div>
+            <label class="muted">Sohbet Yazı Boyutu</label>
+            <select id="app-set-fontsize" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:#121212;color:#fff;margin-top:4px;">
+              <option value="0.82rem">Küçük</option>
+              <option value="0.9rem" selected>Normal</option>
+              <option value="1.05rem">Büyük</option>
+            </select>
+          </div>
+          <div>
+            <label class="muted">Sohbet Genişliği: <strong id="app-set-chatw-val">400px</strong></label>
+            <input type="range" id="app-set-chatw" min="300" max="560" value="400" style="width:100%;" />
+          </div>
+          <div>
+            <label class="muted">Video Ekran Boyutu: <strong id="app-set-vidscale-val">100%</strong></label>
+            <input type="range" id="app-set-vidscale" min="65" max="100" value="100" style="width:100%;" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+            <div>
+              <label class="muted">Sohbet Çerçevesi</label>
+              <input type="color" id="app-set-chatborder" value="#f5b942" style="width:100%;height:36px;border-radius:8px;border:1px solid var(--border);background:#121212;" />
+            </div>
+            <div>
+              <label class="muted">Arka Plan Rengi</label>
+              <input type="color" id="app-set-bgcolor" value="#0f0f0f" style="width:100%;height:36px;border-radius:8px;border:1px solid var(--border);background:#121212;" />
+            </div>
+            <div>
+              <label class="muted">Vurgu / Buton Rengi</label>
+              <input type="color" id="app-set-accent" value="#ff0033" style="width:100%;height:36px;border-radius:8px;border:1px solid var(--border);background:#121212;" />
+            </div>
+          </div>
+          <div class="inline-group">
+            <button type="button" id="save-app-settings-btn" class="btn primary full">Uygulama Ayarlarını Kaydet</button>
+            <button type="button" id="reset-app-theme-btn" class="btn small">Varsayılan</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. YAYIN AYARLARI -->
+      <div id="set-pane-stream" class="set-pane hidden">
+        <div id="modal-stream-settings-info" class="muted">Yayın ayarlarını düzenlemek için kendi yayınınızda (veya Yönetici olarak bir yayında) olmalısınız.</div>
+        <div id="modal-stream-settings-controls" class="settings-grid hidden" style="margin-top:10px;">
+          <button type="button" class="btn small" onclick="$('toggle-chat-lock-btn').click()">🔒 Sohbeti Kilitle / Aç</button>
+          <button type="button" class="btn small warning" onclick="socket.emit('streamer:reset_stream_bans'); showToast('Yayın engelleri sıfırlandı.');">🔓 Tüm Yayın Engellerini Sıfırla</button>
+          <button type="button" class="btn small primary" onclick="$('settings-modal').classList.add('hidden'); $('tab-btn-streamer').click();">👑 Tam Yayıncı Paneline Git</button>
+        </div>
+      </div>
+
+      <!-- 4. ENGELLİ KULLANICILAR & ENGEL YÖNETİMİ -->
+      <div id="set-pane-bans" class="set-pane hidden">
+        <div id="modal-bans-list" class="users-admin-list">
+          <div class="muted">Kullanıcı listesi yükleniyor...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="provinces.js?v=22"></script>
+  <script src="app.js?v=22"></script>
+</body>
+</html>
