@@ -802,3 +802,520 @@
 .pc-done-btn:hover {
   background: #4338ca;
 }
+
+/* ==========================================================================
+   EXTRA CLOCK FACES (flip-light, flip-red, analog-dark, analog-light, world)
+   ========================================================================== */
+.pc-clock-analog,
+.pc-clock-world,
+.pc-clock-red-strip {
+  display: none;
+}
+
+/* 1. FLIP-LIGHT (Beyaz Flip — clean white split cards with dark bold digits) */
+#portal-clock-panel[data-clock-style="flip-light"] {
+  background: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 100%);
+  border: 1.5px solid #cbd5e1;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.1), inset 0 1px 0 #ffffff;
+}
+
+#portal-clock-panel[data-clock-style="flip-light"] .portal-flip-tile {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 49%, #e2e8f0 50%, #f1f5f9 100%);
+  border: 1.5px solid #cbd5e1;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12), inset 0 1px 0 #ffffff;
+}
+
+#portal-clock-panel[data-clock-style="flip-light"] .portal-flip-digit {
+  color: #0f172a;
+  font-weight: 900;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+#portal-clock-panel[data-clock-style="flip-light"] .portal-flip-divider {
+  background: rgba(15, 23, 42, 0.16);
+}
+
+#portal-clock-panel[data-clock-style="flip-light"] .portal-flip-sep {
+  color: #334155;
+}
+
+#portal-clock-panel[data-clock-style="flip-light"] .portal-flip-ampm {
+  background: #ffffff;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+#portal-clock-panel[data-clock-style="flip-light"] .portal-live-date {
+  color: #334155;
+}
+
+/* 2. FLIP-RED (Metalik Kırmızı Saniye — glossy dark metallic cards + red seconds + day/date pill strip) */
+#portal-clock-panel[data-clock-style="flip-red"] {
+  background: radial-gradient(circle at 50% 0%, rgba(239, 68, 68, 0.16), transparent 65%),
+              linear-gradient(180deg, #1b1e26 0%, #0d0f14 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+#portal-clock-panel[data-clock-style="flip-red"] .portal-flip-tile {
+  background: linear-gradient(180deg, #2d323e 0%, #191c24 49%, #0c0e13 50%, #171a22 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.22);
+}
+
+#portal-clock-panel[data-clock-style="flip-red"] .portal-flip-digit {
+  color: #f8fafc;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+#portal-clock-panel[data-clock-style="flip-red"] #flip-second-tile {
+  border-color: rgba(239, 68, 68, 0.55);
+  box-shadow: 0 8px 18px rgba(239, 68, 68, 0.22), inset 0 1px 1px rgba(254, 202, 202, 0.22);
+}
+
+#portal-clock-panel[data-clock-style="flip-red"] #flip-second {
+  color: #ff3b3b;
+  text-shadow: 0 0 14px rgba(239, 68, 68, 0.65);
+}
+
+#portal-clock-panel[data-clock-style="flip-red"] .portal-flip-sep {
+  color: #ef4444;
+}
+
+#portal-clock-panel[data-clock-style="flip-red"] .portal-live-date {
+  display: none;
+}
+
+#portal-clock-panel[data-clock-style="flip-red"] .pc-clock-red-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.pc-red-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.pc-red-pill--day {
+  background: linear-gradient(135deg, #dc2626, #ef4444);
+  border-color: rgba(254, 202, 202, 0.4);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
+}
+
+/* 3 & 4. ANALOG-DARK & ANALOG-LIGHT (Siyah & Beyaz Analog Saat) */
+#portal-clock-panel[data-clock-style="analog-dark"] .portal-flip-row,
+#portal-clock-panel[data-clock-style="analog-light"] .portal-flip-row {
+  display: none;
+}
+
+#portal-clock-panel[data-clock-style="analog-dark"] .pc-clock-analog,
+#portal-clock-panel[data-clock-style="analog-light"] .pc-clock-analog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.pc-analog-svg {
+  width: calc(clamp(108px, 16vh, 148px) * var(--pc-clock-scale, 1));
+  height: calc(clamp(108px, 16vh, 148px) * var(--pc-clock-scale, 1));
+  display: block;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.28));
+}
+
+.pc-analog-num {
+  font-size: 16px;
+  font-weight: 800;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.pc-tick-hour { stroke-width: 3; stroke-linecap: round; }
+.pc-tick-min  { stroke-width: 1.2; stroke-linecap: round; opacity: 0.45; }
+.pc-hand-hour   { stroke-width: 5.5; }
+.pc-hand-minute { stroke-width: 3.8; }
+.pc-hand-second { stroke-width: 2; }
+
+.pc-analog-digital {
+  font-family: 'Consolas', ui-monospace, monospace;
+  font-size: calc(13px * var(--pc-clock-scale, 1));
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+/* Analog Dark */
+#portal-clock-panel[data-clock-style="analog-dark"] {
+  background: radial-gradient(circle at 50% 30%, #1e293b 0%, #0b0f19 100%);
+  border: 1.5px solid rgba(148, 163, 184, 0.25);
+}
+#portal-clock-panel[data-clock-style="analog-dark"] .pc-analog-rim {
+  fill: #0f172a;
+  stroke: rgba(148, 163, 184, 0.45);
+  stroke-width: 3;
+}
+#portal-clock-panel[data-clock-style="analog-dark"] .pc-analog-dial {
+  fill: #111827;
+}
+#portal-clock-panel[data-clock-style="analog-dark"] .pc-tick-hour,
+#portal-clock-panel[data-clock-style="analog-dark"] .pc-tick-min {
+  stroke: #cbd5e1;
+}
+#portal-clock-panel[data-clock-style="analog-dark"] .pc-analog-num {
+  fill: #f8fafc;
+}
+#portal-clock-panel[data-clock-style="analog-dark"] .pc-hand-hour {
+  stroke: #ffffff;
+}
+#portal-clock-panel[data-clock-style="analog-dark"] .pc-hand-minute {
+  stroke: #e2e8f0;
+}
+#portal-clock-panel[data-clock-style="analog-dark"] .pc-hand-second {
+  stroke: var(--pc-clock-accent, #facc15);
+}
+#portal-clock-panel[data-clock-style="analog-dark"] .pc-analog-pin {
+  fill: var(--pc-clock-accent, #facc15);
+}
+#portal-clock-panel[data-clock-style="analog-dark"] .pc-analog-digital {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--pc-clock-accent, #facc15);
+}
+
+/* Analog Light */
+#portal-clock-panel[data-clock-style="analog-light"] {
+  background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+  border: 1.5px solid #cbd5e1;
+}
+#portal-clock-panel[data-clock-style="analog-light"] .pc-analog-rim {
+  fill: #e2e8f0;
+  stroke: #94a3b8;
+  stroke-width: 3;
+}
+#portal-clock-panel[data-clock-style="analog-light"] .pc-analog-dial {
+  fill: #ffffff;
+}
+#portal-clock-panel[data-clock-style="analog-light"] .pc-tick-hour,
+#portal-clock-panel[data-clock-style="analog-light"] .pc-tick-min {
+  stroke: #334155;
+}
+#portal-clock-panel[data-clock-style="analog-light"] .pc-analog-num {
+  fill: #0f172a;
+}
+#portal-clock-panel[data-clock-style="analog-light"] .pc-hand-hour {
+  stroke: #0f172a;
+}
+#portal-clock-panel[data-clock-style="analog-light"] .pc-hand-minute {
+  stroke: #334155;
+}
+#portal-clock-panel[data-clock-style="analog-light"] .pc-hand-second {
+  stroke: #ef4444;
+}
+#portal-clock-panel[data-clock-style="analog-light"] .pc-analog-pin {
+  fill: #ef4444;
+}
+#portal-clock-panel[data-clock-style="analog-light"] .pc-analog-digital {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+}
+#portal-clock-panel[data-clock-style="analog-light"] .portal-live-date {
+  color: #334155;
+}
+
+/* 5. WORLD (Dünya Saatleri — 4-city live clock grid) */
+#portal-clock-panel[data-clock-style="world"] .portal-flip-row {
+  display: none;
+}
+
+#portal-clock-panel[data-clock-style="world"] {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  border: 1.5px solid rgba(56, 189, 248, 0.3);
+}
+
+#portal-clock-panel[data-clock-style="world"] .pc-clock-world {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 680px;
+}
+
+.pc-world-card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.pc-world-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #cbd5e1;
+}
+
+.pc-world-time {
+  font-size: calc(clamp(16px, 2.4vh, 22px) * var(--pc-clock-scale, 1));
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--pc-clock-accent, #facc15);
+  margin: 3px 0 2px;
+}
+
+.pc-world-date {
+  font-size: 10px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  #portal-clock-panel[data-clock-style="world"] .pc-clock-world {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================================================
+   INLINE HOME SCREEN WIDGETS (#portal-extra-widgets)
+   ========================================================================== */
+.portal-extra-widgets {
+  display: none;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 2px 0;
+}
+
+.pc-iw-card {
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 10px 12px;
+  color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+
+.pc-iw-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.pc-iw-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: #1e293b;
+}
+
+.pc-iw-head-acts {
+  display: flex;
+  gap: 4px;
+}
+
+.pc-iw-open {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pc-iw-open:hover {
+  background: #111214;
+  color: #FFFC00;
+  border-color: #111214;
+}
+
+.pc-iw-wx-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pc-iw-wx-icon {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.pc-iw-wx-temp {
+  font-size: 17px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.pc-iw-wx-temp span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.pc-iw-wx-meta {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.pc-iw-todo-form {
+  display: flex;
+  gap: 5px;
+}
+
+.pc-iw-input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 11.5px;
+}
+
+.pc-iw-add-btn {
+  width: 28px;
+  border-radius: 8px;
+  border: none;
+  background: #4f46e5;
+  color: #ffffff;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.pc-iw-todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pc-iw-todo-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #1e293b;
+  cursor: pointer;
+}
+
+.pc-iw-todo-row.pc-done span {
+  text-decoration: line-through;
+  color: #94a3b8;
+}
+
+.pc-iw-empty {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.pc-iw-wc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+
+.pc-iw-wc-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 11px;
+}
+
+.pc-iw-wc-item strong {
+  font-variant-numeric: tabular-nums;
+  color: #2563eb;
+}
+
+.pc-iw-sys-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pc-iw-sys-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #475569;
+}
+
+.pc-iw-sys-row strong {
+  color: #0f172a;
+}
+
+.pc-iw-quote-text {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #1e293b;
+}
+
+.pc-iw-quote-author {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6366f1;
+}
+
+/* Dark & Glass surface adaptations for inline widgets */
+#portal-shell[data-portal-surface="dark"] .pc-iw-card {
+  background: #1a2133;
+  border-color: rgba(148, 163, 184, 0.25);
+  color: #f8fafc;
+}
+#portal-shell[data-portal-surface="dark"] .pc-iw-title,
+#portal-shell[data-portal-surface="dark"] .pc-iw-wx-temp,
+#portal-shell[data-portal-surface="dark"] .pc-iw-sys-row strong,
+#portal-shell[data-portal-surface="dark"] .pc-iw-quote-text,
+#portal-shell[data-portal-surface="dark"] .pc-iw-todo-row {
+  color: #f8fafc;
+}
+#portal-shell[data-portal-surface="dark"] .pc-iw-wx-meta,
+#portal-shell[data-portal-surface="dark"] .pc-iw-wx-temp span,
+#portal-shell[data-portal-surface="dark"] .pc-iw-sys-row {
+  color: #94a3b8;
+}
+#portal-shell[data-portal-surface="dark"] .pc-iw-open,
+#portal-shell[data-portal-surface="dark"] .pc-iw-input,
+#portal-shell[data-portal-surface="dark"] .pc-iw-wc-item {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #f8fafc;
+}
+#portal-shell[data-portal-surface="dark"] .pc-iw-wc-item strong {
+  color: #38bdf8;
+}
+#portal-shell[data-portal-surface="glass"] .pc-iw-card {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px);
+}

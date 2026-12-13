@@ -634,7 +634,7 @@ input:focus { outline: none; border-color: var(--primary); }
   flex-direction: column;
 }
 
-/* Left vertical square-icon dock (all 9 widgets visible, 4x hover zoom) */
+/* Left vertical square-icon dock (all 10 buttons fit 100vh, 4x hover zoom on desktop) */
 #portal-left-dock,
 .portal-left-dock {
   position: fixed;
@@ -647,8 +647,8 @@ input:focus { outline: none; border-color: var(--primary); }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(4px, 0.7vh, 7px);
-  padding: clamp(5px, 0.7vh, 8px);
+  gap: clamp(3px, 0.55vh, 6px);
+  padding: clamp(4px, 0.6vh, 7px);
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.24);
   backdrop-filter: blur(14px);
@@ -659,9 +659,9 @@ input:focus { outline: none; border-color: var(--primary); }
 
 .portal-dock-btn {
   position: relative;
-  width: clamp(38px, 5.2vh, 52px);
-  height: clamp(38px, 5.2vh, 52px);
-  border-radius: clamp(10px, 1.3vh, 14px);
+  width: clamp(34px, 4.6vh, 48px);
+  height: clamp(34px, 4.6vh, 48px);
+  border-radius: clamp(9px, 1.2vh, 13px);
   background: rgba(255, 255, 255, 0.96);
   border: 1.5px solid rgba(17, 18, 20, 0.1);
   color: #111214;
@@ -670,7 +670,7 @@ input:focus { outline: none; border-color: var(--primary); }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
   padding: 2px;
   cursor: pointer;
   transform-origin: left center;
@@ -684,18 +684,27 @@ input:focus { outline: none; border-color: var(--primary); }
   transform-origin: right center;
 }
 
-.portal-dock-btn:hover,
-.portal-dock-btn:focus-visible {
-  transform: scale(4);
-  z-index: 999;
-  position: relative;
-  background: #ffffff;
-  border-color: rgba(37, 99, 235, 0.45);
-  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.45), 0 0 0 2px rgba(59, 130, 246, 0.35);
-}
+@media (hover: hover) and (min-width: 900px) {
+  .portal-dock-btn:hover,
+  .portal-dock-btn:focus-visible {
+    transform: scale(4);
+    z-index: 999;
+    position: relative;
+    background: #ffffff;
+    border-color: rgba(37, 99, 235, 0.45);
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.45), 0 0 0 2px rgba(59, 130, 246, 0.35);
+  }
 
-.portal-dock-btn:active {
-  transform: scale(3.75);
+  .portal-dock-btn:active {
+    transform: scale(3.75);
+  }
+
+  .portal-dock-btn--netwatch:hover,
+  .portal-dock-btn--netwatch:focus-visible {
+    background: linear-gradient(145deg, #172033 0%, #272362 100%);
+    border-color: #38bdf8;
+    box-shadow: 0 18px 42px rgba(15, 173, 255, 0.52), 0 0 0 2px rgba(56, 189, 248, 0.45);
+  }
 }
 
 .portal-dock-btn:focus-visible {
@@ -704,12 +713,12 @@ input:focus { outline: none; border-color: var(--primary); }
 }
 
 .portal-dock-icon {
-  font-size: clamp(15px, 2.05vh, 20px);
+  font-size: clamp(14px, 1.85vh, 18px);
   line-height: 1;
 }
 
 .portal-dock-label {
-  font-size: clamp(7.5px, 0.95vh, 9.5px);
+  font-size: clamp(7px, 0.9vh, 9px);
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -721,13 +730,6 @@ input:focus { outline: none; border-color: var(--primary); }
   color: #ffffff;
   border: 1.5px solid rgba(56, 189, 248, 0.7);
   box-shadow: 0 6px 16px rgba(15, 173, 255, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
-
-.portal-dock-btn--netwatch:hover,
-.portal-dock-btn--netwatch:focus-visible {
-  background: linear-gradient(145deg, #172033 0%, #272362 100%);
-  border-color: #38bdf8;
-  box-shadow: 0 18px 42px rgba(15, 173, 255, 0.52), 0 0 0 2px rgba(56, 189, 248, 0.45);
 }
 
 .portal-dock-btn--netwatch::after {
@@ -758,8 +760,8 @@ input:focus { outline: none; border-color: var(--primary); }
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
-  flex-shrink: 1;
+  flex-shrink: 0;
+  min-width: 145px;
 }
 
 .portal-brand-badge {
@@ -774,10 +776,12 @@ input:focus { outline: none; border-color: var(--primary); }
   font-size: clamp(14px, 1.9vh, 18px);
   font-weight: 900;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  flex-shrink: 0;
 }
 
 .portal-brand-text {
   text-align: left;
+  min-width: 0;
 }
 
 .portal-welcome-title {
@@ -795,26 +799,29 @@ input:focus { outline: none; border-color: var(--primary); }
 }
 
 .portal-controls {
+  flex: 1 1 auto;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 5px;
-  flex-wrap: wrap;
-  flex-shrink: 0;
+  min-width: 0;
 }
 
 .portal-pill,
 .portal-select {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: clamp(4px, 0.6vh, 6px) 8px;
+  gap: 4px;
+  padding: 4px 8px;
   border-radius: 999px;
   background: #f1f5f9;
   border: 1px solid #e2e8f0;
-  font-size: clamp(11px, 1.3vh, 12px);
+  font-size: 11.5px;
   font-weight: 800;
   color: #111214;
   white-space: nowrap;
+  line-height: 1.2;
 }
 
 .portal-select {
@@ -830,16 +837,35 @@ input:focus { outline: none; border-color: var(--primary); }
 .portal-special-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: clamp(4px, 0.6vh, 6px) 10px;
+  gap: 4px;
+  padding: 4px 8px;
   border-radius: 999px;
   background: #111214;
   border: none;
   color: #FFFC00;
-  font-size: clamp(11px, 1.3vh, 12px);
+  font-size: 11.5px;
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
+  line-height: 1.2;
+}
+
+.portal-topbar .portal-customizer-btn,
+.portal-topbar .pa-login-btn,
+.portal-topbar .pa-user-chip,
+.portal-topbar .pa-logout-btn {
+  padding: 4px 8px;
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+
+.portal-extra-widgets {
+  margin-bottom: clamp(6px, 1vh, 12px);
+}
+
+.portal-extra-widgets:empty {
+  display: none;
+  margin-bottom: 0;
 }
 
 /* Stories & Special Days */
@@ -1409,51 +1435,129 @@ input.portal-fact-jump {
     z-index: 20;
     box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
   }
-
-  .portal-topbar {
-    flex-wrap: nowrap;
-  }
-
-  .portal-controls {
-    flex-wrap: nowrap;
-  }
 }
 
-/* Mobile / narrow screens < 900px: dock stacks cleanly above the card, normal scrolling */
+/* Mobile / narrow screens < 900px: full responsive auto-sizing, horizontal scrollable dock above shell */
 @media (max-width: 899px) {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  #welcome-portal,
   .welcome-portal {
+    height: auto;
+    min-height: 100dvh;
+    max-height: none;
+    overflow-y: auto;
+    overflow-x: hidden;
     flex-direction: column;
     justify-content: flex-start;
-    gap: 12px;
-    padding: 52px 12px 18px;
+    align-items: stretch;
+    gap: 0;
+    padding: 10px 8px 74px;
   }
 
   #portal-left-dock,
   .portal-left-dock {
     position: static;
-    transform: none;
-    flex-direction: row;
-    justify-content: center;
-    flex-wrap: wrap;
-    width: auto;
+    width: 100%;
     max-width: 100%;
-    border-radius: 18px;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    transform: none;
+    margin-bottom: 10px;
+    padding: 6px;
+    gap: 6px;
+    border-radius: 16px;
+  }
+
+  #portal-left-dock::-webkit-scrollbar,
+  .portal-left-dock::-webkit-scrollbar {
+    display: none;
   }
 
   .portal-dock-btn {
+    flex: 0 0 auto;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
     transform-origin: center center;
   }
 
-  .portal-dock-btn:hover,
-  .portal-dock-btn:focus-visible {
-    transform: scale(1.18);
+  .portal-dock-icon {
+    font-size: 18px;
   }
 
-  .portal-moon-strip {
+  .portal-dock-label {
+    font-size: 8.5px;
+  }
+
+  #portal-shell,
+  .portal-shell {
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+    overflow: visible;
+    padding: 12px 10px;
+    border-radius: 18px;
+  }
+
+  .portal-topbar {
+    gap: 8px;
+  }
+
+  .portal-brand {
+    min-width: 0;
+  }
+
+  .portal-controls {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 5px;
+  }
+
+  .portal-flip-row {
+    gap: 8px;
+  }
+
+  .portal-flip-tile {
+    width: clamp(54px, 18vw, 84px);
+    height: clamp(54px, 18vw, 84px);
+  }
+
+  .portal-flip-digit {
+    font-size: clamp(30px, 10vw, 48px);
+  }
+
+  .portal-moon-strip,
+  .portal-moon-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .portal-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .portal-cards-grid {
     grid-template-columns: 1fr;
+  }
+
+  .portal-facts-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .portal-facts-actions {
+    width: 100%;
   }
 }

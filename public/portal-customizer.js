@@ -18,10 +18,34 @@
   ];
 
   const CLOCK_STYLES = [
-    { id: 'flip',  label: 'Klasik Flip' },
-    { id: 'neon',  label: 'Dijital Neon' },
-    { id: 'glass', label: 'Minimal Cam' },
-    { id: 'retro', label: 'Retro Kehribar' }
+    { id: 'flip',         label: 'Klasik Siyah Flip' },
+    { id: 'flip-light',   label: 'Beyaz Flip' },
+    { id: 'flip-red',     label: 'Metalik Kırmızı' },
+    { id: 'analog-dark',  label: 'Siyah Analog' },
+    { id: 'analog-light', label: 'Beyaz Analog' },
+    { id: 'world',        label: 'Dünya Saatleri' },
+    { id: 'neon',         label: 'Dijital Neon' },
+    { id: 'glass',        label: 'Minimal Cam' },
+    { id: 'retro',        label: 'Retro Kehribar' }
+  ];
+
+  const VALID_CLOCK_STYLES = CLOCK_STYLES.map(function (s) { return s.id; });
+
+  const HOME_WIDGETS = [
+    { id: 'weather',    icon: '🌤️', label: 'Hava Durumu' },
+    { id: 'todo',       icon: '✅', label: 'Hızlı Görevler' },
+    { id: 'worldclock', icon: '🌍', label: 'Dünya Saatleri' },
+    { id: 'sysinfo',    icon: '💻', label: 'Sistem / Pil' },
+    { id: 'quote',      icon: '✨', label: 'Günün Sözü' }
+  ];
+
+  const VALID_HOME_WIDGETS = HOME_WIDGETS.map(function (w) { return w.id; });
+
+  const WORLD_CLOCK_4 = [
+    { id: 'istanbul', name: 'İstanbul', flag: '🇹🇷', tz: 'Europe/Istanbul' },
+    { id: 'london',   name: 'Londra',   flag: '🇬🇧', tz: 'Europe/London' },
+    { id: 'newyork',  name: 'New York', flag: '🇺🇸', tz: 'America/New_York' },
+    { id: 'tokyo',    name: 'Tokyo',    flag: '🇯🇵', tz: 'Asia/Tokyo' }
   ];
 
   const CLOCK_ACCENTS = [
@@ -34,15 +58,20 @@
   ];
 
   const FALLBACK_TOOLS = [
-    { id: 'calculator', label: 'Hesap',    title: 'Hesap Makinesi',    icon: '🧮' },
-    { id: 'calendar',   label: 'Takvim',   title: 'Takvim',            icon: '📅' },
-    { id: 'notes',      label: 'Notlar',   title: 'Not Defteri',       icon: '📝' },
-    { id: 'stopwatch',  label: 'Sayaç',    title: 'Kronometre & Sayaç', icon: '⏱️' },
-    { id: 'pomodoro',   label: 'Odak',     title: 'Pomodoro Sayacı',   icon: '🍅' },
-    { id: 'converter',  label: 'Çevir',    title: 'Birim Çevirici',    icon: '🔄' },
-    { id: 'password',   label: 'Şifre',    title: 'Şifre Üretici',     icon: '🔐' },
-    { id: 'dice',       label: 'Zar',      title: 'Zar & Yazı-Tura',   icon: '🎲' },
-    { id: 'netwatch',   label: 'Ağ İzle',  title: 'Ağ İzleyici',       icon: '📡', href: '/ag-izleyici/' }
+    { id: 'calculator', label: 'Hesap',    title: 'Hesap Makinesi',       icon: '🧮' },
+    { id: 'calendar',   label: 'Takvim',   title: 'Takvim',               icon: '📅' },
+    { id: 'notes',      label: 'Notlar',   title: 'Not Defteri',          icon: '📝' },
+    { id: 'stopwatch',  label: 'Sayaç',    title: 'Kronometre & Sayaç',   icon: '⏱️' },
+    { id: 'pomodoro',   label: 'Odak',     title: 'Pomodoro Sayacı',      icon: '🍅' },
+    { id: 'converter',  label: 'Çevir',    title: 'Birim Çevirici',       icon: '🔄' },
+    { id: 'password',   label: 'Şifre',    title: 'Şifre Üretici',        icon: '🔐' },
+    { id: 'dice',       label: 'Zar',      title: 'Zar & Yazı-Tura',      icon: '🎲' },
+    { id: 'netwatch',   label: 'Ağ İzle',  title: 'Ağ İzleyici',          icon: '📡', href: '/ag-izleyici/' },
+    { id: 'weather',    label: 'Hava',     title: 'Hava Durumu',          icon: '🌤️' },
+    { id: 'todo',       label: 'Görevler', title: 'Yapılacaklar Listesi', icon: '✅' },
+    { id: 'worldclock', label: 'Dünya',    title: 'Dünya Saatleri',       icon: '🌍' },
+    { id: 'sysinfo',    label: 'Sistem',   title: 'PC & Bağlantı Durumu', icon: '💻' },
+    { id: 'quote',      label: 'Sözler',   title: 'Günün Sözü',           icon: '✨' }
   ];
 
   const DEFAULT_PINNED_TOOLS = [
@@ -86,7 +115,8 @@
         radius: 24,
         surface: 'light',
         fontScale: 100
-      }
+      },
+      widgets: []
     };
   }
 
@@ -148,7 +178,7 @@
     if (raw.clock && typeof raw.clock === 'object') {
       const sc = Number(raw.clock.scale);
       if (!isNaN(sc)) def.clock.scale = Math.max(75, Math.min(130, Math.round(sc)));
-      if (['flip', 'neon', 'glass', 'retro'].indexOf(raw.clock.style) >= 0) {
+      if (VALID_CLOCK_STYLES.indexOf(raw.clock.style) >= 0) {
         def.clock.style = raw.clock.style;
       }
       def.clock.format12h = Boolean(raw.clock.format12h);
@@ -207,6 +237,15 @@
       }
       const fs = Number(raw.design.fontScale);
       if (!isNaN(fs)) def.design.fontScale = Math.max(90, Math.min(115, Math.round(fs)));
+    }
+
+    if (Array.isArray(raw.widgets)) {
+      const seenW = {};
+      def.widgets = raw.widgets.filter(function (id) {
+        if (VALID_HOME_WIDGETS.indexOf(id) < 0 || seenW[id]) return false;
+        seenW[id] = true;
+        return true;
+      });
     }
 
     return def;
@@ -420,15 +459,13 @@
       }
     });
 
-    // Append compact "+" (Tümü) button only when some tools are unpinned so all 9 stay 1 click away
-    if (pinned.length < registry.length) {
-      html +=
-        '<button type="button" class="portal-dock-btn portal-dock-btn--all" data-tool="all-tools" ' +
-          'title="Tüm Araçlar (9 Araç)">' +
-          '<span class="portal-dock-icon" aria-hidden="true">＋</span>' +
-          '<span class="portal-dock-label">Tümü</span>' +
-        '</button>';
-    }
+    // Always append compact "+" (Widget) button at the bottom of the left dock
+    html +=
+      '<button type="button" class="portal-dock-btn portal-dock-btn--all" data-tool="all-tools" ' +
+        'title="Widget &amp; Araç Galerisi (14 Araç)">' +
+        '<span class="portal-dock-icon" aria-hidden="true">＋</span>' +
+        '<span class="portal-dock-label">Widget</span>' +
+      '</button>';
 
     dockEl.innerHTML = html;
 
@@ -443,6 +480,385 @@
     });
   }
 
+  /* ==================== EXTRA CLOCK FACES (ANALOG / WORLD / FLIP-RED) ==================== */
+  let clockHooked = false;
+  let customClockInterval = null;
+  let inlineQuoteIdx = 0;
+
+  function ensureExtraClockFaces(clockPanel) {
+    if (!clockPanel) return;
+
+    if (!clockPanel.querySelector('#pc-clock-analog')) {
+      const analogWrap = document.createElement('div');
+      analogWrap.id = 'pc-clock-analog';
+      analogWrap.className = 'pc-clock-analog';
+
+      let ticks = '';
+      for (let i = 0; i < 60; i++) {
+        const isHour = i % 5 === 0;
+        const angle = i * 6;
+        ticks += '<line x1="100" y1="' + (isHour ? '14' : '18') + '" x2="100" y2="' + (isHour ? '26' : '23') + '" ' +
+          'class="' + (isHour ? 'pc-tick-hour' : 'pc-tick-min') + '" transform="rotate(' + angle + ' 100 100)" />';
+      }
+
+      analogWrap.innerHTML =
+        '<svg class="pc-analog-svg" viewBox="0 0 200 200" aria-label="Analog Saat">' +
+          '<circle cx="100" cy="100" r="94" class="pc-analog-rim" />' +
+          '<circle cx="100" cy="100" r="88" class="pc-analog-dial" />' +
+          ticks +
+          '<text x="100" y="42" class="pc-analog-num" text-anchor="middle">12</text>' +
+          '<text x="160" y="105" class="pc-analog-num" text-anchor="middle">3</text>' +
+          '<text x="100" y="168" class="pc-analog-num" text-anchor="middle">6</text>' +
+          '<text x="40" y="105" class="pc-analog-num" text-anchor="middle">9</text>' +
+          '<line id="pc-hand-hour" class="pc-hand-hour" x1="100" y1="106" x2="100" y2="52" stroke-linecap="round" />' +
+          '<line id="pc-hand-minute" class="pc-hand-minute" x1="100" y1="110" x2="100" y2="34" stroke-linecap="round" />' +
+          '<line id="pc-hand-second" class="pc-hand-second" x1="100" y1="116" x2="100" y2="26" stroke-linecap="round" />' +
+          '<circle cx="100" cy="100" r="5.5" class="pc-analog-pin" />' +
+        '</svg>' +
+        '<div id="pc-analog-digital" class="pc-analog-digital">00:00:00</div>';
+
+      const dateEl = clockPanel.querySelector('#portal-live-date');
+      clockPanel.insertBefore(analogWrap, dateEl || null);
+    }
+
+    if (!clockPanel.querySelector('#pc-clock-world')) {
+      const worldWrap = document.createElement('div');
+      worldWrap.id = 'pc-clock-world';
+      worldWrap.className = 'pc-clock-world';
+      worldWrap.innerHTML = WORLD_CLOCK_4.map(function (c) {
+        return (
+          '<div class="pc-world-card" data-world-tz="' + esc(c.tz) + '">' +
+            '<div class="pc-world-head"><span class="pc-world-flag">' + c.flag + '</span><span class="pc-world-city">' + esc(c.name) + '</span></div>' +
+            '<div class="pc-world-time" data-world-time>00:00</div>' +
+            '<div class="pc-world-date" data-world-date>--</div>' +
+          '</div>'
+        );
+      }).join('');
+      const dateEl = clockPanel.querySelector('#portal-live-date');
+      clockPanel.insertBefore(worldWrap, dateEl || null);
+    }
+
+    if (!clockPanel.querySelector('#pc-clock-red-strip')) {
+      const strip = document.createElement('div');
+      strip.id = 'pc-clock-red-strip';
+      strip.className = 'pc-clock-red-strip';
+      strip.innerHTML =
+        '<span id="pc-red-day-pill" class="pc-red-pill pc-red-pill--day">PAZARTESİ</span>' +
+        '<span id="pc-red-date-pill" class="pc-red-pill">01 OCAK 2026</span>';
+      clockPanel.appendChild(strip);
+    }
+  }
+
+  function updateCustomClockFaces() {
+    const now = new Date();
+    const style = (currentPrefs && currentPrefs.clock && currentPrefs.clock.style) || 'flip';
+    const cfg = window.__portalClockConfig || {};
+
+    if (style === 'analog-dark' || style === 'analog-light') {
+      const h = now.getHours();
+      const m = now.getMinutes();
+      const s = now.getSeconds();
+      const hourDeg = ((h % 12) + m / 60) * 30;
+      const minDeg = (m + s / 60) * 6;
+      const secDeg = s * 6;
+
+      const hHand = document.getElementById('pc-hand-hour');
+      const mHand = document.getElementById('pc-hand-minute');
+      const sHand = document.getElementById('pc-hand-second');
+      const digEl = document.getElementById('pc-analog-digital');
+      if (hHand) hHand.setAttribute('transform', 'rotate(' + hourDeg.toFixed(2) + ' 100 100)');
+      if (mHand) mHand.setAttribute('transform', 'rotate(' + minDeg.toFixed(2) + ' 100 100)');
+      if (sHand) sHand.setAttribute('transform', 'rotate(' + secDeg.toFixed(2) + ' 100 100)');
+      if (digEl) {
+        const dispH = cfg.format12h ? ((h % 12) || 12) : h;
+        const p2 = function (n) { return n < 10 ? '0' + n : String(n); };
+        digEl.textContent = p2(dispH) + ':' + p2(m) + ':' + p2(s) + (cfg.format12h ? (h >= 12 ? ' PM' : ' AM') : '');
+      }
+    }
+
+    if (style === 'world') {
+      const worldWrap = document.getElementById('pc-clock-world');
+      if (worldWrap) {
+        worldWrap.querySelectorAll('.pc-world-card').forEach(function (card) {
+          const tz = card.getAttribute('data-world-tz');
+          try {
+            const tStr = new Intl.DateTimeFormat('tr-TR', {
+              timeZone: tz,
+              hour: '2-digit',
+              minute: '2-digit',
+              second: cfg.showSeconds ? '2-digit' : undefined,
+              hour12: Boolean(cfg.format12h)
+            }).format(now);
+            const dStr = new Intl.DateTimeFormat('tr-TR', {
+              timeZone: tz,
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short'
+            }).format(now);
+            const tEl = card.querySelector('[data-world-time]');
+            const dEl = card.querySelector('[data-world-date]');
+            if (tEl) tEl.textContent = tStr;
+            if (dEl) dEl.textContent = dStr;
+          } catch (_) {}
+        });
+      }
+    }
+
+    if (style === 'flip-red') {
+      const dayPill = document.getElementById('pc-red-day-pill');
+      const datePill = document.getElementById('pc-red-date-pill');
+      try {
+        if (dayPill) {
+          dayPill.textContent = now.toLocaleDateString('tr-TR', { weekday: 'long' }).toUpperCase();
+        }
+        if (datePill) {
+          datePill.textContent = now.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
+        }
+      } catch (_) {}
+    }
+
+    // Also tick inline worldclock widget if mounted
+    const inlineWc = document.querySelector('#portal-extra-widgets [data-inline-widget="worldclock"]');
+    if (inlineWc) {
+      inlineWc.querySelectorAll('[data-iw-tz]').forEach(function (el) {
+        const tz = el.getAttribute('data-iw-tz');
+        try {
+          el.textContent = new Intl.DateTimeFormat('tr-TR', {
+            timeZone: tz,
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+          }).format(now);
+        } catch (_) {}
+      });
+    }
+  }
+
+  function hookPortalClockUpdater() {
+    if (!clockHooked && typeof window.__portalUpdateClock === 'function') {
+      clockHooked = true;
+      const orig = window.__portalUpdateClock;
+      window.__portalUpdateClock = function () {
+        orig();
+        updateCustomClockFaces();
+      };
+    }
+    if (!customClockInterval) {
+      customClockInterval = setInterval(updateCustomClockFaces, 1000);
+    }
+  }
+
+  /* ==================== INLINE HOME SCREEN WIDGETS (#portal-extra-widgets) ==================== */
+  function ensureExtraWidgetsContainer() {
+    let el = document.getElementById('portal-extra-widgets');
+    if (el) return el;
+    const shell = document.getElementById('portal-shell');
+    if (!shell) return null;
+    el = document.createElement('div');
+    el.id = 'portal-extra-widgets';
+    el.className = 'portal-extra-widgets';
+    const cards = document.getElementById('portal-cards-grid') || shell.querySelector('.portal-cards-grid');
+    shell.insertBefore(el, cards || null);
+    return el;
+  }
+
+  function renderInlineWidgets(prefs) {
+    const container = ensureExtraWidgetsContainer();
+    if (!container) return;
+    const list = Array.isArray(prefs.widgets) ? prefs.widgets : [];
+    if (!list.length) {
+      container.innerHTML = '';
+      container.style.display = 'none';
+      return;
+    }
+
+    container.style.display = 'grid';
+    const tools = window.PortalTools || {};
+
+    container.innerHTML = list.map(function (wId) {
+      if (wId === 'weather') {
+        return (
+          '<div class="pc-iw-card pc-iw-weather" data-inline-widget="weather">' +
+            '<div class="pc-iw-head">' +
+              '<span class="pc-iw-title">🌤️ Hava Durumu</span>' +
+              '<button type="button" class="pc-iw-open" data-iw-open="weather" title="Detaylı Görünüm">↗</button>' +
+            '</div>' +
+            '<div class="pc-iw-wx-body" id="pc-iw-wx-body">Yükleniyor...</div>' +
+          '</div>'
+        );
+      }
+      if (wId === 'todo') {
+        return (
+          '<div class="pc-iw-card pc-iw-todo" data-inline-widget="todo">' +
+            '<div class="pc-iw-head">' +
+              '<span class="pc-iw-title">✅ Hızlı Görevler</span>' +
+              '<button type="button" class="pc-iw-open" data-iw-open="todo" title="Tüm Görevler">↗</button>' +
+            '</div>' +
+            '<form class="pc-iw-todo-form" id="pc-iw-todo-form">' +
+              '<input type="text" class="pc-iw-input" id="pc-iw-todo-input" placeholder="Görev ekle..." maxlength="120" />' +
+              '<button type="submit" class="pc-iw-add-btn">+</button>' +
+            '</form>' +
+            '<div class="pc-iw-todo-list" id="pc-iw-todo-list"></div>' +
+          '</div>'
+        );
+      }
+      if (wId === 'worldclock') {
+        const cities = (tools.WORLD_CITIES || WORLD_CLOCK_4).slice(0, 4);
+        return (
+          '<div class="pc-iw-card pc-iw-world" data-inline-widget="worldclock">' +
+            '<div class="pc-iw-head">' +
+              '<span class="pc-iw-title">🌍 Dünya Saatleri</span>' +
+              '<button type="button" class="pc-iw-open" data-iw-open="worldclock" title="Tüm Şehirler">↗</button>' +
+            '</div>' +
+            '<div class="pc-iw-wc-grid">' +
+              cities.map(function (c) {
+                return '<div class="pc-iw-wc-item"><span>' + c.flag + ' ' + esc(c.name) + '</span><strong data-iw-tz="' + esc(c.tz) + '">--:--</strong></div>';
+              }).join('') +
+            '</div>' +
+          '</div>'
+        );
+      }
+      if (wId === 'sysinfo') {
+        const snap = typeof tools.readSysSnapshot === 'function' ? tools.readSysSnapshot() : { online: navigator.onLine, netType: 'Aktif', screenRes: window.screen.width + '×' + window.screen.height };
+        return (
+          '<div class="pc-iw-card pc-iw-sys" data-inline-widget="sysinfo">' +
+            '<div class="pc-iw-head">' +
+              '<span class="pc-iw-title">💻 Sistem / Pil</span>' +
+              '<button type="button" class="pc-iw-open" data-iw-open="sysinfo" title="Sistem Detayı">↗</button>' +
+            '</div>' +
+            '<div class="pc-iw-sys-rows">' +
+              '<div class="pc-iw-sys-row"><span>Pil</span><strong id="pc-iw-sys-bat">AC / Masaüstü</strong></div>' +
+              '<div class="pc-iw-sys-row"><span>Ağ</span><strong>' + (snap.online ? '🟢 ' + esc(snap.netType) : '🔴 Çevrimdışı') + '</strong></div>' +
+              '<div class="pc-iw-sys-row"><span>Ekran</span><strong>' + esc(snap.screenRes) + '</strong></div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+      if (wId === 'quote') {
+        const quotes = tools.QUOTES || [{ text: 'Hayatta en hakiki mürşit ilimdir, fendir.', author: 'Mustafa Kemal Atatürk' }];
+        const q = quotes[inlineQuoteIdx % quotes.length];
+        return (
+          '<div class="pc-iw-card pc-iw-quote" data-inline-widget="quote">' +
+            '<div class="pc-iw-head">' +
+              '<span class="pc-iw-title">✨ Günün Sözü</span>' +
+              '<div class="pc-iw-head-acts">' +
+                '<button type="button" class="pc-iw-open" id="pc-iw-quote-next" title="Sonraki Söz">↻</button>' +
+                '<button type="button" class="pc-iw-open" data-iw-open="quote" title="Büyüt">↗</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="pc-iw-quote-text" id="pc-iw-quote-text">“' + esc(q.text) + '”</div>' +
+            '<div class="pc-iw-quote-author" id="pc-iw-quote-author">— ' + esc(q.author) + '</div>' +
+          '</div>'
+        );
+      }
+      return '';
+    }).join('');
+
+    // Open full modal buttons
+    container.querySelectorAll('[data-iw-open]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const id = btn.getAttribute('data-iw-open');
+        if (window.PortalTools && typeof window.PortalTools.open === 'function') {
+          window.PortalTools.open(id);
+        }
+      });
+    });
+
+    // Hydrate weather inline
+    if (list.indexOf('weather') >= 0 && typeof tools.fetchWeather === 'function') {
+      const cityId = typeof tools.getSelectedWeatherCity === 'function' ? tools.getSelectedWeatherCity() : 'istanbul';
+      tools.fetchWeather(cityId, false).then(function (w) {
+        const wxEl = document.getElementById('pc-iw-wx-body');
+        if (!wxEl) return;
+        wxEl.innerHTML =
+          '<div class="pc-iw-wx-main">' +
+            '<span class="pc-iw-wx-icon">' + w.icon + '</span>' +
+            '<div>' +
+              '<div class="pc-iw-wx-temp">' + w.temp + '°C <span>' + esc(w.cityName) + '</span></div>' +
+              '<div class="pc-iw-wx-meta">' + esc(w.desc) + ' • Nem %' + w.humidity + ' • ' + w.wind + ' km/s</div>' +
+            '</div>' +
+          '</div>';
+      });
+    }
+
+    // Hydrate todo inline
+    if (list.indexOf('todo') >= 0) {
+      const todoForm = container.querySelector('#pc-iw-todo-form');
+      const todoInput = container.querySelector('#pc-iw-todo-input');
+      const todoListEl = container.querySelector('#pc-iw-todo-list');
+
+      function drawInlineTodos() {
+        if (!todoListEl || typeof tools.getTodos !== 'function') return;
+        const items = tools.getTodos().slice(0, 4);
+        if (!items.length) {
+          todoListEl.innerHTML = '<div class="pc-iw-empty">Görev yok — yukarıdan ekle</div>';
+          return;
+        }
+        todoListEl.innerHTML = items.map(function (it) {
+          return (
+            '<label class="pc-iw-todo-row' + (it.done ? ' pc-done' : '') + '">' +
+              '<input type="checkbox" data-iw-todo="' + esc(it.id) + '"' + (it.done ? ' checked' : '') + ' />' +
+              '<span>' + esc(it.text) + '</span>' +
+            '</label>'
+          );
+        }).join('');
+      }
+
+      if (todoForm && todoInput && typeof tools.getTodos === 'function' && typeof tools.saveTodos === 'function') {
+        todoForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const txt = (todoInput.value || '').trim();
+          if (!txt) return;
+          const items = tools.getTodos();
+          items.unshift({ id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), text: txt, done: false });
+          tools.saveTodos(items);
+          todoInput.value = '';
+          drawInlineTodos();
+        });
+      }
+      if (todoListEl && typeof tools.getTodos === 'function' && typeof tools.saveTodos === 'function') {
+        todoListEl.addEventListener('change', function (e) {
+          const id = e.target && e.target.getAttribute('data-iw-todo');
+          if (!id) return;
+          const items = tools.getTodos().map(function (it) {
+            if (it.id === id) it.done = e.target.checked;
+            return it;
+          });
+          tools.saveTodos(items);
+          drawInlineTodos();
+        });
+      }
+      drawInlineTodos();
+    }
+
+    // Hydrate battery inline
+    if (list.indexOf('sysinfo') >= 0 && navigator.getBattery) {
+      navigator.getBattery().then(function (bat) {
+        const bEl = document.getElementById('pc-iw-sys-bat');
+        if (bEl) {
+          bEl.textContent = (bat.charging ? '⚡ ' : '🔋 ') + '%' + Math.round(bat.level * 100);
+        }
+      }).catch(function () {});
+    }
+
+    // Hydrate quote next button
+    const qNextBtn = container.querySelector('#pc-iw-quote-next');
+    if (qNextBtn) {
+      qNextBtn.addEventListener('click', function () {
+        const quotes = tools.QUOTES || [];
+        if (!quotes.length) return;
+        inlineQuoteIdx = (inlineQuoteIdx + 1) % quotes.length;
+        const q = quotes[inlineQuoteIdx];
+        const tEl = document.getElementById('pc-iw-quote-text');
+        const aEl = document.getElementById('pc-iw-quote-author');
+        if (tEl) tEl.textContent = '“' + q.text + '”';
+        if (aEl) aEl.textContent = '— ' + q.author;
+      });
+    }
+
+    updateCustomClockFaces();
+  }
+
   function applyPrefs(prefs) {
     const portalEl = document.getElementById('welcome-portal');
     const shellEl = document.getElementById('portal-shell');
@@ -455,6 +871,7 @@
     };
 
     if (clockPanel) {
+      ensureExtraClockFaces(clockPanel);
       const isCustomClock =
         prefs.clock.scale !== 100 ||
         prefs.clock.style !== 'flip' ||
@@ -474,15 +891,20 @@
       }
     }
 
+    const forceSec = prefs.clock.style === 'flip-red';
+    const showSecNow = forceSec || Boolean(prefs.clock.showSeconds);
     const secSep = document.getElementById('flip-second-sep');
     const secTile = document.getElementById('flip-second-tile');
     const ampmEl = document.getElementById('flip-ampm');
-    if (secSep) secSep.style.display = prefs.clock.showSeconds ? 'inline-block' : 'none';
-    if (secTile) secTile.style.display = prefs.clock.showSeconds ? 'flex' : 'none';
+    if (secSep) secSep.style.display = showSecNow ? 'inline-block' : 'none';
+    if (secTile) secTile.style.display = showSecNow ? 'flex' : 'none';
     if (ampmEl) ampmEl.style.display = prefs.clock.format12h ? 'inline-flex' : 'none';
 
+    hookPortalClockUpdater();
     if (typeof window.__portalUpdateClock === 'function') {
       window.__portalUpdateClock();
+    } else {
+      updateCustomClockFaces();
     }
 
     // 2. Section order & visibility inside #portal-shell
@@ -494,13 +916,23 @@
       cards: document.getElementById('portal-cards-grid') || document.querySelector('.portal-cards-grid')
     };
 
+    let cardsOrderVal = 50;
     prefs.sections.order.forEach(function (secId, idx) {
       const el = sectionMap[secId];
       if (!el) return;
-      el.style.order = String(idx + 1);
+      const ord = (idx + 1) * 10;
+      if (secId === 'cards') cardsOrderVal = ord;
+      el.style.order = String(ord);
       const isVisible = prefs.sections.visible[secId] !== false;
       el.classList.toggle('pc-section-hidden', !isVisible);
     });
+
+    // 2b. Inline Home Screen Widgets right above .portal-cards-grid
+    const extraEl = ensureExtraWidgetsContainer();
+    if (extraEl) {
+      extraEl.style.order = String(cardsOrderVal - 5);
+    }
+    renderInlineWidgets(prefs);
 
     // 3. Dock position, size, and pinned tools
     const dockEl = document.getElementById('portal-left-dock');
@@ -782,6 +1214,24 @@
         '</div>' +
       '</section>' +
 
+      // 1b. ANA EKRAN WIDGETLARI (Inline Widgets)
+      '<section class="pc-group">' +
+        '<div class="pc-group-title">🧩 Ana Ekran Widgetları</div>' +
+        '<div class="pc-order-list" id="pc-home-widgets-list">' +
+          HOME_WIDGETS.map(function (w) {
+            const enabled = Array.isArray(p.widgets) && p.widgets.indexOf(w.id) >= 0;
+            return (
+              '<div class="pc-order-row">' +
+                '<label class="pc-order-check">' +
+                  '<input type="checkbox" data-home-widget="' + esc(w.id) + '"' + (enabled ? ' checked' : '') + ' />' +
+                  '<span>' + w.icon + ' ' + esc(w.label) + '</span>' +
+                '</label>' +
+              '</div>'
+            );
+          }).join('') +
+        '</div>' +
+      '</section>' +
+
       // 2. BÖLÜM SIRASI & GÖRÜNÜRLÜK
       '<section class="pc-group">' +
         '<div class="pc-group-title">📐 Bölüm Sırası &amp; Görünürlük</div>' +
@@ -926,6 +1376,21 @@
       btn.addEventListener('click', function () {
         currentPrefs.clock.accent = btn.getAttribute('data-clock-accent');
         commitChange(true);
+      });
+    });
+
+    // Home screen inline widgets toggles
+    body.querySelectorAll('[data-home-widget]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        const id = cb.getAttribute('data-home-widget');
+        if (!Array.isArray(currentPrefs.widgets)) currentPrefs.widgets = [];
+        const idx = currentPrefs.widgets.indexOf(id);
+        if (cb.checked && idx < 0) {
+          currentPrefs.widgets.push(id);
+        } else if (!cb.checked && idx >= 0) {
+          currentPrefs.widgets.splice(idx, 1);
+        }
+        commitChange(false);
       });
     });
 
@@ -1078,6 +1543,18 @@
       refreshSession();
     });
 
+    window.addEventListener('pt-todos-changed', function () {
+      if (Array.isArray(currentPrefs.widgets) && currentPrefs.widgets.indexOf('todo') >= 0) {
+        renderInlineWidgets(currentPrefs);
+      }
+    });
+
+    window.addEventListener('pt-weather-city-changed', function () {
+      if (Array.isArray(currentPrefs.widgets) && currentPrefs.widgets.indexOf('weather') >= 0) {
+        renderInlineWidgets(currentPrefs);
+      }
+    });
+
     window.addEventListener('focus', function () {
       refreshSession();
     });
@@ -1086,12 +1563,34 @@
     refreshSession();
   }
 
+  function isDockPinned(toolId) {
+    return Array.isArray(currentPrefs.dock.pinned) && currentPrefs.dock.pinned.indexOf(toolId) >= 0;
+  }
+
+  function toggleDockPin(toolId) {
+    if (!currentSession || !toolId || toolId === 'all-tools') return false;
+    const pinned = currentPrefs.dock.pinned;
+    const idx = pinned.indexOf(toolId);
+    let nowPinned = false;
+    if (idx >= 0) {
+      pinned.splice(idx, 1);
+      nowPinned = false;
+    } else {
+      pinned.push(toolId);
+      nowPinned = true;
+    }
+    commitChange(true);
+    return nowPinned;
+  }
+
   window.PortalCustomizer = {
     refreshSession: refreshSession,
     openDrawer: openDrawer,
     closeDrawer: closeDrawer,
     openGateModal: openGateModal,
     resetDefaults: resetDefaults,
+    isDockPinned: isDockPinned,
+    toggleDockPin: toggleDockPin,
     getPrefs: function () { return JSON.parse(JSON.stringify(currentPrefs)); },
     getSession: function () { return currentSession ? Object.assign({}, currentSession) : null; }
   };

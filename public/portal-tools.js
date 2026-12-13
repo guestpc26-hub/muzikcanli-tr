@@ -9,8 +9,53 @@
   'use strict';
 
   const NOTES_KEY = 'pt_notes_v1';
+  const TODO_KEY = 'pt_todo_v1';
+  const WEATHER_CACHE_KEY = 'pt_weather_cache_v1';
+  const WEATHER_CITY_KEY = 'pt_weather_city_v1';
   const NETWATCH_URL_KEY = 'pt_netwatch_url_v1';
   const DEFAULT_AGENT_URL = 'http://127.0.0.1:5050';
+
+  const WEATHER_CITIES = [
+    { id: 'istanbul',  name: 'İstanbul',  lat: 41.0082, lon: 28.9784, fallbackTemp: 18 },
+    { id: 'ankara',    name: 'Ankara',    lat: 39.9334, lon: 32.8597, fallbackTemp: 14 },
+    { id: 'izmir',     name: 'İzmir',     lat: 38.4237, lon: 27.1428, fallbackTemp: 21 },
+    { id: 'eskisehir', name: 'Eskişehir', lat: 39.7767, lon: 30.5206, fallbackTemp: 13 },
+    { id: 'antalya',   name: 'Antalya',   lat: 36.8969, lon: 30.7133, fallbackTemp: 24 },
+    { id: 'bursa',     name: 'Bursa',     lat: 40.1885, lon: 29.0610, fallbackTemp: 17 },
+    { id: 'trabzon',   name: 'Trabzon',   lat: 41.0027, lon: 39.7168, fallbackTemp: 16 },
+    { id: 'adana',     name: 'Adana',     lat: 37.0000, lon: 35.3213, fallbackTemp: 23 }
+  ];
+
+  const WORLD_CITIES = [
+    { id: 'istanbul', name: 'İstanbul', flag: '🇹🇷', tz: 'Europe/Istanbul' },
+    { id: 'london',   name: 'Londra',   flag: '🇬🇧', tz: 'Europe/London' },
+    { id: 'newyork',  name: 'New York', flag: '🇺🇸', tz: 'America/New_York' },
+    { id: 'tokyo',    name: 'Tokyo',    flag: '🇯🇵', tz: 'Asia/Tokyo' },
+    { id: 'berlin',   name: 'Berlin',   flag: '🇩🇪', tz: 'Europe/Berlin' }
+  ];
+
+  const QUOTES = [
+    { text: 'Hayatta en hakiki mürşit ilimdir, fendir.', author: 'Mustafa Kemal Atatürk' },
+    { text: 'Büyük işler, küçük adımlarla ve kararlılıkla başarılır.', author: 'Anonim' },
+    { text: 'Dün geçti, yarın henüz gelmedi; bugün sana verilmiş en değerli armağandır.', author: 'Mevlana' },
+    { text: 'İlim ilim bilmektir, ilim kendin bilmektir.', author: 'Yunus Emre' },
+    { text: 'Umutsuz durumlar yoktur, umutsuz insanlar vardır. Ben hiçbir zaman umudumu yitirmedim.', author: 'Mustafa Kemal Atatürk' },
+    { text: 'Ya olduğun gibi görün, ya göründüğün gibi ol.', author: 'Mevlana' },
+    { text: 'İnsan, hayal ettiği müddetçe yaşar.', author: 'Yahya Kemal Beyatlı' },
+    { text: 'Başarı, her gün tekrarlanan küçük çabaların toplamıdır.', author: 'Robert Collier' },
+    { text: 'Okumak, başka dünyaların kapılarını tek bir nefesle aralamaktır.', author: 'Anonim' },
+    { text: 'Müzik, ruhun kelimelerle anlatamadığı en saf dilidir.', author: 'Anonim' },
+    { text: 'Kendini fetheden insan, dünyayı fethetmiş sayılır.', author: 'Farabi' },
+    { text: 'Her zorluğun ortasında bir fırsat gizlidir.', author: 'Albert Einstein' },
+    { text: 'Yaratıcılık, zekânın eğleniyor olmasıdır.', author: 'Albert Einstein' },
+    { text: 'Güzel gören güzel düşünür, güzel düşünen hayatından lezzet alır.', author: 'Anonim' },
+    { text: 'Bir mum diğer bir mumu tutuşturmakla ışığından bir şey kaybetmez.', author: 'Mevlana' },
+    { text: 'İyi bir başlangıç, yarı yarıya başarı demektir.', author: 'Aristoteles' },
+    { text: 'Zamanını yöneten, hayatını yönetir.', author: 'Anonim' },
+    { text: 'Bildiğini paylaşmak, bilginin ölümsüzleşmesidir.', author: 'Anonim' },
+    { text: 'Sabır, acıdır ama meyvesi tatlıdır.', author: 'Jean-Jacques Rousseau' },
+    { text: 'Sevgi, emeğin ve anlayışın en güzel meyvesidir.', author: 'Anonim' }
+  ];
 
   const TR_MONTHS = [
     'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
@@ -22,15 +67,20 @@
   ];
 
   const REGISTRY = [
-    { id: 'calculator', icon: '🧮', label: 'Hesap', title: 'Hesap Makinesi' },
-    { id: 'calendar',   icon: '📅', label: 'Takvim', title: 'Takvim' },
-    { id: 'notes',      icon: '📝', label: 'Notlar', title: 'Not Defteri' },
-    { id: 'stopwatch',  icon: '⏱️', label: 'Sayaç', title: 'Kronometre' },
-    { id: 'pomodoro',   icon: '🍅', label: 'Odak', title: 'Pomodoro Sayacı' },
-    { id: 'converter',  icon: '🔄', label: 'Çevir', title: 'Birim Çevirici' },
-    { id: 'password',   icon: '🔐', label: 'Şifre', title: 'Şifre Üretici' },
-    { id: 'dice',       icon: '🎲', label: 'Zar', title: 'Zar & Yazı-Tura' },
-    { id: 'netwatch',   icon: '📡', label: 'Ağ İzle', title: 'Ağ İzleyici (Yeni Sekme)', isLink: true, href: '/ag-izleyici/' }
+    { id: 'calculator', icon: '🧮', label: 'Hesap',    title: 'Hesap Makinesi' },
+    { id: 'calendar',   icon: '📅', label: 'Takvim',   title: 'Takvim' },
+    { id: 'notes',      icon: '📝', label: 'Notlar',   title: 'Not Defteri' },
+    { id: 'stopwatch',  icon: '⏱️', label: 'Sayaç',    title: 'Kronometre' },
+    { id: 'pomodoro',   icon: '🍅', label: 'Odak',     title: 'Pomodoro Sayacı' },
+    { id: 'converter',  icon: '🔄', label: 'Çevir',    title: 'Birim Çevirici' },
+    { id: 'password',   icon: '🔐', label: 'Şifre',    title: 'Şifre Üretici' },
+    { id: 'dice',       icon: '🎲', label: 'Zar',      title: 'Zar & Yazı-Tura' },
+    { id: 'netwatch',   icon: '📡', label: 'Ağ İzle',  title: 'Ağ İzleyici (Yeni Sekme)', isLink: true, href: '/ag-izleyici/' },
+    { id: 'weather',    icon: '🌤️', label: 'Hava',     title: 'Hava Durumu' },
+    { id: 'todo',       icon: '✅', label: 'Görevler', title: 'Yapılacaklar Listesi' },
+    { id: 'worldclock', icon: '🌍', label: 'Dünya',    title: 'Dünya Saatleri' },
+    { id: 'sysinfo',    icon: '💻', label: 'Sistem',   title: 'PC & Bağlantı Durumu' },
+    { id: 'quote',      icon: '✨', label: 'Sözler',   title: 'Günün Sözü' }
   ];
 
   const TOOL_META = {
@@ -42,7 +92,12 @@
     converter:   { title: 'Birim Çevirici', subtitle: 'Anlık çevrimdışı ölçü dönüştürücü', icon: '🔄', size: 'pt-size-md' },
     password:    { title: 'Şifre Üretici', subtitle: 'Güçlü ve rastgele parola oluşturucu', icon: '🔐', size: 'pt-size-sm' },
     dice:        { title: 'Zar & Yazı-Tura', subtitle: 'Hızlı karar verme aracı', icon: '🎲', size: 'pt-size-sm' },
-    'all-tools': { title: 'Tüm Araçlar', subtitle: 'Hızlı erişim araç menüsü', icon: '🧰', size: 'pt-size-md' },
+    weather:     { title: 'Hava Durumu', subtitle: 'Türkiye şehirleri canlı hava tahmini', icon: '🌤️', size: 'pt-size-md' },
+    todo:        { title: 'Yapılacaklar Listesi', subtitle: 'Görev ekle, işaretle, otomatik kaydet', icon: '✅', size: 'pt-size-md' },
+    worldclock:  { title: 'Dünya Saatleri', subtitle: '5 büyük şehir için canlı saatler', icon: '🌍', size: 'pt-size-md' },
+    sysinfo:     { title: 'PC & Bağlantı Durumu', subtitle: 'Pil, ağ hızı, ekran ve sistem bilgileri', icon: '💻', size: 'pt-size-md' },
+    quote:       { title: 'Günün Sözü', subtitle: 'İlham veren seçme Türkçe sözler', icon: '✨', size: 'pt-size-md' },
+    'all-tools': { title: 'Widget & Araç Galerisi', subtitle: '14 araç & widget — aç veya sol çubuğa sabitle', icon: '🧩', size: 'pt-size-lg' },
     netwatch:    { title: 'Ağ İzleyici', subtitle: 'Cihaz Tespit & Kontrol (Ana Modem + Router)', icon: '📡', size: 'pt-size-xl' }
   };
 
@@ -138,6 +193,11 @@
     animTimer: null,
     history: [] // last 5 items: { type, label, value, time }
   };
+
+  // New widgets state
+  let worldClockTimer = null;
+  let sysInfoCleanup = null;
+  let quoteIdx = Math.floor(Math.random() * QUOTES.length);
 
   function loadAgentUrl() {
     try {
@@ -243,6 +303,14 @@
       dice.animTimer = null;
       dice.rolling = false;
     }
+    if (worldClockTimer) {
+      clearInterval(worldClockTimer);
+      worldClockTimer = null;
+    }
+    if (typeof sysInfoCleanup === 'function') {
+      try { sysInfoCleanup(); } catch (_) {}
+      sysInfoCleanup = null;
+    }
   }
 
   function open(toolId) {
@@ -273,6 +341,11 @@
     else if (toolId === 'converter') renderConverter();
     else if (toolId === 'password') renderPassword();
     else if (toolId === 'dice') renderDice();
+    else if (toolId === 'weather') renderWeather();
+    else if (toolId === 'todo') renderTodo();
+    else if (toolId === 'worldclock') renderWorldClock();
+    else if (toolId === 'sysinfo') renderSysInfo();
+    else if (toolId === 'quote') renderQuote();
     else if (toolId === 'all-tools') renderAllTools();
     else if (toolId === 'netwatch') renderNetwatch();
   }
@@ -1771,29 +1844,507 @@
   }
 
   /* ========================================================================
-     10. ALL TOOLS LAUNCHER (Tüm Araçlar — 3x3 Grid)
+     10. WEATHER (Hava Durumu — Open-Meteo, 10 dk cache, offline fallback)
+     ======================================================================== */
+  function describeWmoCode(code) {
+    const c = Number(code);
+    if (c === 0) return { icon: '☀️', text: 'Açık & Güneşli' };
+    if (c === 1) return { icon: '🌤️', text: 'Az Bulutlu' };
+    if (c === 2) return { icon: '⛅', text: 'Parçalı Bulutlu' };
+    if (c === 3) return { icon: '☁️', text: 'Çok Bulutlu' };
+    if (c === 45 || c === 48) return { icon: '🌫️', text: 'Sisli' };
+    if (c >= 51 && c <= 57) return { icon: '🌦️', text: 'Çiseleyen Yağmur' };
+    if (c >= 61 && c <= 67) return { icon: '🌧️', text: 'Yağmurlu' };
+    if (c >= 71 && c <= 77) return { icon: '❄️', text: 'Kar Yağışlı' };
+    if (c >= 80 && c <= 82) return { icon: '🌦️', text: 'Sağanak Yağışlı' };
+    if (c >= 85 && c <= 86) return { icon: '🌨️', text: 'Kar Sağanağı' };
+    if (c >= 95) return { icon: '⛈️', text: 'Gök Gürültülü Fırtına' };
+    return { icon: '🌤️', text: 'Parçalı Bulutlu' };
+  }
+
+  function getSelectedWeatherCity() {
+    try {
+      const saved = localStorage.getItem(WEATHER_CITY_KEY);
+      if (saved && WEATHER_CITIES.some(function (c) { return c.id === saved; })) return saved;
+    } catch (_) {}
+    return 'istanbul';
+  }
+
+  function setSelectedWeatherCity(cityId) {
+    try { localStorage.setItem(WEATHER_CITY_KEY, cityId); } catch (_) {}
+  }
+
+  function readWeatherCache() {
+    try {
+      const raw = localStorage.getItem(WEATHER_CACHE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function writeWeatherCache(cache) {
+    try { localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(cache)); } catch (_) {}
+  }
+
+  async function fetchWeather(cityId, forceRefresh) {
+    const city = WEATHER_CITIES.find(function (c) { return c.id === cityId; }) || WEATHER_CITIES[0];
+    const cache = readWeatherCache();
+    const cached = cache[city.id];
+    const TEN_MIN = 10 * 60 * 1000;
+
+    if (!forceRefresh && cached && cached.ts && (Date.now() - cached.ts) < TEN_MIN) {
+      return Object.assign({}, cached, { fromCache: true });
+    }
+
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + city.lat +
+      '&longitude=' + city.lon +
+      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m' +
+      '&timezone=auto';
+
+    try {
+      const controller = new AbortController();
+      const t = setTimeout(function () { controller.abort(); }, 6000);
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(t);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const cur = data && data.current;
+      if (!cur) throw new Error('No current weather');
+      const wmo = describeWmoCode(cur.weather_code);
+      const result = {
+        cityId: city.id,
+        cityName: city.name,
+        temp: Math.round(Number(cur.temperature_2m)),
+        feelsLike: Math.round(Number(cur.apparent_temperature)),
+        humidity: Math.round(Number(cur.relative_humidity_2m)),
+        wind: Math.round(Number(cur.wind_speed_10m)),
+        code: cur.weather_code,
+        icon: wmo.icon,
+        desc: wmo.text,
+        ts: Date.now(),
+        offline: false
+      };
+      cache[city.id] = result;
+      writeWeatherCache(cache);
+      return result;
+    } catch (_) {
+      if (cached) {
+        return Object.assign({}, cached, { offline: true, fromCache: true });
+      }
+      return {
+        cityId: city.id,
+        cityName: city.name,
+        temp: city.fallbackTemp,
+        feelsLike: city.fallbackTemp - 1,
+        humidity: 55,
+        wind: 12,
+        code: 2,
+        icon: '⛅',
+        desc: 'Çevrimdışı Tahmin',
+        ts: Date.now(),
+        offline: true
+      };
+    }
+  }
+
+  function renderWeather() {
+    let selectedCity = getSelectedWeatherCity();
+
+    bodyEl.innerHTML =
+      '<div class="pt-wx-top">' +
+        '<select id="pt-wx-city" class="pt-input pt-wx-select" aria-label="Şehir Seç">' +
+          WEATHER_CITIES.map(function (c) {
+            return '<option value="' + c.id + '"' + (c.id === selectedCity ? ' selected' : '') + '>📍 ' + esc(c.name) + '</option>';
+          }).join('') +
+        '</select>' +
+        '<button type="button" class="pt-btn pt-btn-primary" id="pt-wx-refresh">🔄 Yenile</button>' +
+      '</div>' +
+      '<div id="pt-wx-card" class="pt-wx-card"><div class="pt-wx-loading">Hava durumu yükleniyor...</div></div>';
+
+    const citySel = bodyEl.querySelector('#pt-wx-city');
+    const refreshBtn = bodyEl.querySelector('#pt-wx-refresh');
+    const cardEl = bodyEl.querySelector('#pt-wx-card');
+
+    async function loadCity(cityId, force) {
+      cardEl.innerHTML = '<div class="pt-wx-loading">🌤️ ' + esc((WEATHER_CITIES.find(function (c) { return c.id === cityId; }) || WEATHER_CITIES[0]).name) + ' verisi alınıyor...</div>';
+      const w = await fetchWeather(cityId, force);
+      if (activeTool !== 'weather') return;
+      const updatedTime = new Date(w.ts).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+      cardEl.innerHTML =
+        '<div class="pt-wx-hero">' +
+          '<div class="pt-wx-icon">' + w.icon + '</div>' +
+          '<div class="pt-wx-main">' +
+            '<div class="pt-wx-temp">' + w.temp + '°C</div>' +
+            '<div class="pt-wx-desc">' + esc(w.desc) + '</div>' +
+            '<div class="pt-wx-city">' + esc(w.cityName) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="pt-wx-stats">' +
+          '<div class="pt-wx-stat"><span class="pt-wx-stat-label">Hissedilen</span><strong>' + w.feelsLike + '°C</strong></div>' +
+          '<div class="pt-wx-stat"><span class="pt-wx-stat-label">Nem</span><strong>%' + w.humidity + '</strong></div>' +
+          '<div class="pt-wx-stat"><span class="pt-wx-stat-label">Rüzgar</span><strong>' + w.wind + ' km/s</strong></div>' +
+        '</div>' +
+        '<div class="pt-wx-foot">' +
+          '<span>' + (w.offline ? '⚠️ Çevrimdışı yedek veri' : (w.fromCache ? '⚡ Önbellekten (10 dk)' : '🟢 Canlı Open-Meteo')) + '</span>' +
+          '<span>Güncelleme: ' + esc(updatedTime) + '</span>' +
+        '</div>';
+    }
+
+    citySel.addEventListener('change', function () {
+      selectedCity = citySel.value;
+      setSelectedWeatherCity(selectedCity);
+      loadCity(selectedCity, false);
+      window.dispatchEvent(new CustomEvent('pt-weather-city-changed', { detail: selectedCity }));
+    });
+    refreshBtn.addEventListener('click', function () {
+      loadCity(selectedCity, true);
+    });
+
+    loadCity(selectedCity, false);
+  }
+
+  /* ========================================================================
+     11. TODO LIST (Yapılacaklar Listesi — localStorage)
+     ======================================================================== */
+  function getTodos() {
+    try {
+      const raw = localStorage.getItem(TODO_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveTodos(list) {
+    try { localStorage.setItem(TODO_KEY, JSON.stringify(list)); } catch (_) {}
+    window.dispatchEvent(new CustomEvent('pt-todos-changed'));
+  }
+
+  function renderTodo() {
+    bodyEl.innerHTML =
+      '<form class="pt-todo-form" id="pt-todo-form">' +
+        '<input type="text" class="pt-input" id="pt-todo-input" placeholder="Yeni görev ekle..." maxlength="160" autocomplete="off" />' +
+        '<button type="submit" class="pt-btn pt-btn-primary">Ekle</button>' +
+      '</form>' +
+      '<div class="pt-todo-meta">' +
+        '<span id="pt-todo-summary">0 görev</span>' +
+        '<button type="button" class="pt-btn pt-btn-xs pt-btn-danger" id="pt-todo-clear-done">Tamamlananları Sil</button>' +
+      '</div>' +
+      '<div class="pt-todo-list" id="pt-todo-list"></div>';
+
+    const form = bodyEl.querySelector('#pt-todo-form');
+    const input = bodyEl.querySelector('#pt-todo-input');
+    const listEl = bodyEl.querySelector('#pt-todo-list');
+    const summaryEl = bodyEl.querySelector('#pt-todo-summary');
+    const clearBtn = bodyEl.querySelector('#pt-todo-clear-done');
+
+    function drawList() {
+      const items = getTodos();
+      const doneCount = items.filter(function (it) { return it.done; }).length;
+      summaryEl.textContent = items.length + ' görev • ' + doneCount + ' tamamlandı';
+      clearBtn.disabled = doneCount === 0;
+
+      if (!items.length) {
+        listEl.innerHTML = '<div class="pt-todo-empty">Henüz görev yok. Yukarıdan ilk görevini ekle!</div>';
+        return;
+      }
+
+      listEl.innerHTML = items.map(function (it) {
+        return (
+          '<div class="pt-todo-item' + (it.done ? ' pt-done' : '') + '" data-todo-id="' + esc(it.id) + '">' +
+            '<label class="pt-todo-check">' +
+              '<input type="checkbox"' + (it.done ? ' checked' : '') + ' />' +
+              '<span class="pt-todo-text">' + esc(it.text) + '</span>' +
+            '</label>' +
+            '<button type="button" class="pt-todo-del" title="Sil" aria-label="Sil">✕</button>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const txt = (input.value || '').trim();
+      if (!txt) return;
+      const items = getTodos();
+      items.unshift({ id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), text: txt, done: false });
+      saveTodos(items);
+      input.value = '';
+      drawList();
+      input.focus();
+    });
+
+    listEl.addEventListener('change', function (e) {
+      const row = e.target.closest('.pt-todo-item');
+      if (!row) return;
+      const id = row.dataset.todoId;
+      const items = getTodos().map(function (it) {
+        if (it.id === id) it.done = e.target.checked;
+        return it;
+      });
+      saveTodos(items);
+      drawList();
+    });
+
+    listEl.addEventListener('click', function (e) {
+      const del = e.target.closest('.pt-todo-del');
+      if (!del) return;
+      const row = del.closest('.pt-todo-item');
+      if (!row) return;
+      const id = row.dataset.todoId;
+      saveTodos(getTodos().filter(function (it) { return it.id !== id; }));
+      drawList();
+    });
+
+    clearBtn.addEventListener('click', function () {
+      const next = getTodos().filter(function (it) { return !it.done; });
+      saveTodos(next);
+      drawList();
+      showToast('Tamamlanan görevler temizlendi.');
+    });
+
+    drawList();
+    input.focus();
+  }
+
+  /* ========================================================================
+     12. WORLD CLOCK (Dünya Saatleri — 5 Şehir Canlı)
+     ======================================================================== */
+  function formatWorldTime(tz, now, withSeconds) {
+    try {
+      const timeStr = new Intl.DateTimeFormat('tr-TR', {
+        timeZone: tz,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: withSeconds ? '2-digit' : undefined,
+        hour12: false
+      }).format(now);
+      const dateStr = new Intl.DateTimeFormat('tr-TR', {
+        timeZone: tz,
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short'
+      }).format(now);
+      return { time: timeStr, date: dateStr };
+    } catch (_) {
+      return { time: '--:--', date: '' };
+    }
+  }
+
+  function renderWorldClock() {
+    bodyEl.innerHTML =
+      '<div class="pt-wc-list" id="pt-wc-list">' +
+        WORLD_CITIES.map(function (c) {
+          return (
+            '<div class="pt-wc-row" data-wc-tz="' + esc(c.tz) + '">' +
+              '<div class="pt-wc-left">' +
+                '<span class="pt-wc-flag">' + c.flag + '</span>' +
+                '<div>' +
+                  '<div class="pt-wc-city">' + esc(c.name) + '</div>' +
+                  '<div class="pt-wc-date" data-wc-date>--</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="pt-wc-time" data-wc-time>00:00:00</div>' +
+            '</div>'
+          );
+        }).join('') +
+      '</div>';
+
+    function tickWorld() {
+      if (activeTool !== 'worldclock') return;
+      const now = new Date();
+      bodyEl.querySelectorAll('.pt-wc-row').forEach(function (row) {
+        const tz = row.dataset.wcTz;
+        const fmt = formatWorldTime(tz, now, true);
+        const tEl = row.querySelector('[data-wc-time]');
+        const dEl = row.querySelector('[data-wc-date]');
+        if (tEl) tEl.textContent = fmt.time;
+        if (dEl) dEl.textContent = fmt.date;
+      });
+    }
+
+    tickWorld();
+    worldClockTimer = setInterval(tickWorld, 1000);
+  }
+
+  /* ========================================================================
+     13. SYSTEM INFO (PC & Bağlantı Durumu)
+     ======================================================================== */
+  function readSysSnapshot() {
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
+    const online = navigator.onLine;
+    const netType = conn && conn.effectiveType ? conn.effectiveType.toUpperCase() : (online ? 'Aktif' : 'Yok');
+    const downlink = conn && typeof conn.downlink === 'number' ? (conn.downlink + ' Mbps') : 'Bilinmiyor';
+    const rtt = conn && typeof conn.rtt === 'number' ? (conn.rtt + ' ms') : '—';
+    const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || 'Bilinmiyor';
+    const cores = navigator.hardwareConcurrency ? (navigator.hardwareConcurrency + ' Çekirdek') : '—';
+    const mem = navigator.deviceMemory ? (navigator.deviceMemory + ' GB RAM') : '—';
+    const screenRes = window.screen.width + ' × ' + window.screen.height;
+    const viewRes = window.innerWidth + ' × ' + window.innerHeight;
+    const dpr = (window.devicePixelRatio || 1).toFixed(1) + 'x';
+    const tz = (Intl.DateTimeFormat && Intl.DateTimeFormat().resolvedOptions().timeZone) || '—';
+    return {
+      online: online,
+      netType: netType,
+      downlink: downlink,
+      rtt: rtt,
+      platform: plat,
+      cores: cores,
+      mem: mem,
+      screenRes: screenRes,
+      viewRes: viewRes,
+      dpr: dpr,
+      tz: tz
+    };
+  }
+
+  function renderSysInfo() {
+    const s = readSysSnapshot();
+    bodyEl.innerHTML =
+      '<div class="pt-sys-grid">' +
+        '<div class="pt-sys-card">' +
+          '<div class="pt-sys-label">🔋 Pil Durumu</div>' +
+          '<div class="pt-sys-val" id="pt-sys-batt-val">Kontrol ediliyor...</div>' +
+          '<div class="pt-sys-sub" id="pt-sys-batt-sub">Tarayıcı pil API</div>' +
+        '</div>' +
+        '<div class="pt-sys-card">' +
+          '<div class="pt-sys-label">🌐 Bağlantı</div>' +
+          '<div class="pt-sys-val" id="pt-sys-net-val">' + (s.online ? '🟢 Çevrimiçi' : '🔴 Çevrimdışı') + '</div>' +
+          '<div class="pt-sys-sub" id="pt-sys-net-sub">' + esc(s.netType) + ' • ' + esc(s.downlink) + ' • RTT ' + esc(s.rtt) + '</div>' +
+        '</div>' +
+        '<div class="pt-sys-card">' +
+          '<div class="pt-sys-label">🖥️ Ekran Çözünürlüğü</div>' +
+          '<div class="pt-sys-val">' + esc(s.screenRes) + '</div>' +
+          '<div class="pt-sys-sub">Pencere: ' + esc(s.viewRes) + ' (' + esc(s.dpr) + ')</div>' +
+        '</div>' +
+        '<div class="pt-sys-card">' +
+          '<div class="pt-sys-label">💻 Platform &amp; Donanım</div>' +
+          '<div class="pt-sys-val">' + esc(s.platform) + '</div>' +
+          '<div class="pt-sys-sub">' + esc(s.cores) + ' • ' + esc(s.mem) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="pt-sys-foot">' +
+        '<span>Saat Dilimi: <strong>' + esc(s.tz) + '</strong></span>' +
+        '<button type="button" class="pt-btn pt-btn-xs pt-btn-primary" id="pt-sys-refresh">🔄 Yenile</button>' +
+      '</div>';
+
+    const battVal = bodyEl.querySelector('#pt-sys-batt-val');
+    const battSub = bodyEl.querySelector('#pt-sys-batt-sub');
+    const netVal = bodyEl.querySelector('#pt-sys-net-val');
+    const netSub = bodyEl.querySelector('#pt-sys-net-sub');
+
+    function updateNet() {
+      const snap = readSysSnapshot();
+      if (netVal) netVal.textContent = snap.online ? '🟢 Çevrimiçi' : '🔴 Çevrimdışı';
+      if (netSub) netSub.textContent = snap.netType + ' • ' + snap.downlink + ' • RTT ' + snap.rtt;
+    }
+
+    window.addEventListener('online', updateNet);
+    window.addEventListener('offline', updateNet);
+    sysInfoCleanup = function () {
+      window.removeEventListener('online', updateNet);
+      window.removeEventListener('offline', updateNet);
+    };
+
+    if (navigator.getBattery) {
+      navigator.getBattery().then(function (bat) {
+        if (activeTool !== 'sysinfo') return;
+        function drawBat() {
+          const pct = Math.round(bat.level * 100);
+          if (battVal) battVal.textContent = (bat.charging ? '⚡ ' : '🔋 ') + '%' + pct;
+          if (battSub) battSub.textContent = bat.charging ? 'Şarj oluyor' : 'Pil ile çalışıyor';
+        }
+        drawBat();
+      }).catch(function () {
+        if (battVal) battVal.textContent = 'Desteklenmiyor';
+        if (battSub) battSub.textContent = 'Masaüstü / gizlilik modu';
+      });
+    } else {
+      battVal.textContent = 'Masaüstü / AC';
+      battSub.textContent = 'Tarayıcı pil verisi sunmuyor';
+    }
+
+    bodyEl.querySelector('#pt-sys-refresh').addEventListener('click', function () {
+      renderSysInfo();
+      showToast('Sistem bilgileri güncellendi.');
+    });
+  }
+
+  /* ========================================================================
+     14. QUOTE OF THE DAY (Günün Sözü)
+     ======================================================================== */
+  function renderQuote() {
+    function drawQuote() {
+      const q = QUOTES[quoteIdx % QUOTES.length];
+      bodyEl.innerHTML =
+        '<div class="pt-quote-box">' +
+          '<div class="pt-quote-mark">“</div>' +
+          '<blockquote class="pt-quote-text">' + esc(q.text) + '</blockquote>' +
+          '<div class="pt-quote-author">— ' + esc(q.author) + '</div>' +
+          '<div class="pt-quote-idx">' + ((quoteIdx % QUOTES.length) + 1) + ' / ' + QUOTES.length + '</div>' +
+        '</div>' +
+        '<div class="pt-quote-actions">' +
+          '<button type="button" class="pt-btn pt-btn-primary" id="pt-quote-next">✨ Sonraki Söz</button>' +
+          '<button type="button" class="pt-btn pt-btn-success" id="pt-quote-copy">📋 Kopyala</button>' +
+        '</div>';
+
+      bodyEl.querySelector('#pt-quote-next').addEventListener('click', function () {
+        quoteIdx = (quoteIdx + 1) % QUOTES.length;
+        drawQuote();
+      });
+      bodyEl.querySelector('#pt-quote-copy').addEventListener('click', function () {
+        copyTextToClipboard('"' + q.text + '" — ' + q.author, 'Söz panoya kopyalandı.');
+      });
+    }
+    drawQuote();
+  }
+
+  /* ========================================================================
+     15. ALL TOOLS LAUNCHER (Widget & Araç Galerisi — 14 Widget + Pin Toggle)
      ======================================================================== */
   function renderAllTools() {
+    const customizer = window.PortalCustomizer;
+    const isLoggedIn = Boolean(customizer && typeof customizer.getSession === 'function' && customizer.getSession());
+
     const cardsHtml = REGISTRY.map(function (tool) {
+      const pinned = isLoggedIn && typeof customizer.isDockPinned === 'function' && customizer.isDockPinned(tool.id);
+      const pinBtnHtml = isLoggedIn
+        ? '<button type="button" class="pt-all-pin' + (pinned ? ' pt-pinned' : '') + '" data-pin-tool="' + esc(tool.id) + '">' +
+            (pinned ? '✓ Çubukta' : '+ Çubuğa Ekle') +
+          '</button>'
+        : '';
+
       if (tool.isLink) {
         return (
-          '<a class="pt-all-card" href="' + esc(tool.href) + '" target="_blank" rel="noopener" title="' + esc(tool.title) + '">' +
-            '<span class="pt-all-icon">' + tool.icon + '</span>' +
-            '<span class="pt-all-label">' + esc(tool.label) + '</span>' +
-            '<span class="pt-all-sub">' + esc(tool.title) + '</span>' +
-          '</a>'
+          '<div class="pt-all-item">' +
+            '<a class="pt-all-card" href="' + esc(tool.href) + '" target="_blank" rel="noopener" title="' + esc(tool.title) + '">' +
+              '<span class="pt-all-icon">' + tool.icon + '</span>' +
+              '<span class="pt-all-label">' + esc(tool.label) + '</span>' +
+              '<span class="pt-all-sub">' + esc(tool.title) + '</span>' +
+            '</a>' +
+            pinBtnHtml +
+          '</div>'
         );
       }
       return (
-        '<button type="button" class="pt-all-card" data-launch-tool="' + esc(tool.id) + '" title="' + esc(tool.title) + '">' +
-          '<span class="pt-all-icon">' + tool.icon + '</span>' +
-          '<span class="pt-all-label">' + esc(tool.label) + '</span>' +
-          '<span class="pt-all-sub">' + esc(tool.title) + '</span>' +
-        '</button>'
+        '<div class="pt-all-item">' +
+          '<button type="button" class="pt-all-card" data-launch-tool="' + esc(tool.id) + '" title="' + esc(tool.title) + '">' +
+            '<span class="pt-all-icon">' + tool.icon + '</span>' +
+            '<span class="pt-all-label">' + esc(tool.label) + '</span>' +
+            '<span class="pt-all-sub">' + esc(tool.title) + '</span>' +
+          '</button>' +
+          pinBtnHtml +
+        '</div>'
       );
     }).join('');
 
-    bodyEl.innerHTML = '<div class="pt-all-grid">' + cardsHtml + '</div>';
+    const hintHtml = isLoggedIn
+      ? '<div class="pt-all-hint">💡 Widget açmak için karta tıkla, sol çubuğa sabitlemek için <strong>+ Çubuğa Ekle</strong> butonunu kullan.</div>'
+      : '<div class="pt-all-hint">💡 Sol araç çubuğuna sabitlemek ve ana ekrana widget eklemek için giriş yapın.</div>';
+
+    bodyEl.innerHTML = hintHtml + '<div class="pt-all-grid">' + cardsHtml + '</div>';
 
     bodyEl.querySelectorAll('button[data-launch-tool]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -1807,11 +2358,33 @@
         close();
       });
     });
+
+    bodyEl.querySelectorAll('button[data-pin-tool]').forEach(function (pinBtn) {
+      pinBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const id = pinBtn.dataset.pinTool;
+        if (!id || !customizer || typeof customizer.toggleDockPin !== 'function') return;
+        const nowPinned = customizer.toggleDockPin(id);
+        pinBtn.classList.toggle('pt-pinned', nowPinned);
+        pinBtn.textContent = nowPinned ? '✓ Çubukta' : '+ Çubuğa Ekle';
+        showToast(nowPinned ? 'Sol araç çubuğuna eklendi.' : 'Sol araç çubuğundan çıkarıldı.');
+      });
+    });
   }
 
   window.PortalTools = {
     open: open,
     close: close,
-    REGISTRY: REGISTRY
+    REGISTRY: REGISTRY,
+    WEATHER_CITIES: WEATHER_CITIES,
+    WORLD_CITIES: WORLD_CITIES,
+    QUOTES: QUOTES,
+    fetchWeather: fetchWeather,
+    getSelectedWeatherCity: getSelectedWeatherCity,
+    setSelectedWeatherCity: setSelectedWeatherCity,
+    getTodos: getTodos,
+    saveTodos: saveTodos,
+    formatWorldTime: formatWorldTime,
+    readSysSnapshot: readSysSnapshot
   };
 })();
