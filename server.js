@@ -16,7 +16,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public'), {
   setHeaders: (res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -297,6 +297,122 @@ function containsBlockedContent(text, settings) {
 }
 
 // ==================== REST API ====================
+
+// ==================== AĞ İZLEYİCİ CLOUD RELAY ====================
+const NETWATCH_SNAPSHOT_KEY = 'netwatch_snapshot_v1';
+const ALLOWED_NETWATCH_ACTIONS = new Set([
+  'scan',
+  'access',
+  'update',
+  'delete',
+  'send-report',
+  'test-notification',
+  'test-new-device',
+  'dismiss-alert',
+  'settings'
+]);
+
+let netwatchSnapshot = null;
+let netwatchLastPushAt = null;
+let netwatchLastPushMs = 0;
+const netwatchCommands = [];
+
+// Sunucu yeniden başlasa bile son bilinen Ağ İzleyici verisini SQLite settings tablosundan yükle
+(function loadPersistedNetwatchSnapshot() {
+  try {
+    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(NETWATCH_SNAPSHOT_KEY);
+    if (row && row.value) {
+      const parsed = JSON.parse(row.value);
+      if (parsed && parsed.snapshot && typeof parsed.snapshot === 'object') {
+        netwatchSnapshot = parsed.snapshot;
+        netwatchLastPushAt = parsed.last_push_at || null;
+        netwatchLastPushMs = Number(parsed.last_push_ms || 0) || (netwatchLastPushAt ? Date.parse(netwatchLastPushAt) || 0 : 0);
+      } else if (parsed && typeof parsed === 'object' && parsed.scanner) {
+        netwatchSnapshot = parsed;
+      }
+    }
+  } catch (err) {
+    console.error('[NetWatch] Kayıtlı snapshot yüklenemedi:', err.message);
+  }
+})();
+
+app.post('/api/netwatch/push', (req, res) => {
+  try {
+    const body = req.body || {};
+    const snapshot = (body.snapshot && typeof body.snapshot === 'object')
+      ? body.snapshot
+      : (body.scanner && typeof body.scanner === 'object' ? body : null);
+
+    if (!snapshot) {
+      return res.status(400).json({ ok: false, error: 'Geçersiz snapshot verisi.' });
+    }
+
+    netwatchLastPushMs = Date.now();
+    netwatchLastPushAt = new Date(netwatchLastPushMs).toISOString();
+    netwatchSnapshot = snapshot;
+
+    try {
+      setSetting(
+        NETWATCH_SNAPSHOT_KEY,
+        JSON.stringify({
+          snapshot: netwatchSnapshot,
+          last_push_at: netwatchLastPushAt,
+          last_push_ms: netwatchLastPushMs
+        })
+      );
+    } catch (dbErr) {
+      console.error('[NetWatch] Snapshot SQLite kayıt hatası:', dbErr.message);
+    }
+
+    const commands = netwatchCommands.splice(0, netwatchCommands.length);
+    return res.json({ ok: true, commands });
+  } catch (err) {
+    console.error('[NetWatch] Push error:', err);
+    return res.status(500).json({ ok: false, error: 'Snapshot kaydedilemedi.' });
+  }
+});
+
+app.get('/api/netwatch/snapshot', (req, res) => {
+  const hasSnapshot = Boolean(netwatchSnapshot);
+  const agentLive = Boolean(hasSnapshot && netwatchLastPushMs && (Date.now() - netwatchLastPushMs < 90000));
+  return res.json({
+    ok: true,
+    has_snapshot: hasSnapshot,
+    last_push_at: netwatchLastPushAt,
+    agent_live: agentLive,
+    snapshot: hasSnapshot ? netwatchSnapshot : null
+  });
+});
+
+app.post('/api/netwatch/command', (req, res) => {
+  try {
+    const { action, payload } = req.body || {};
+    const cleanAction = String(action || '').trim();
+    if (!cleanAction || !ALLOWED_NETWATCH_ACTIONS.has(cleanAction)) {
+      return res.status(400).json({ ok: false, error: 'Geçersiz komut.' });
+    }
+
+    const cmd = {
+      id: crypto.randomBytes(6).toString('hex'),
+      action: cleanAction,
+      payload: payload && typeof payload === 'object' ? payload : {},
+      createdAt: new Date().toISOString()
+    };
+    netwatchCommands.push(cmd);
+    if (netwatchCommands.length > 30) {
+      netwatchCommands.splice(0, netwatchCommands.length - 30);
+    }
+
+    return res.json({
+      ok: true,
+      queued: true,
+      message: 'Komut kuyruğa alındı (yerel ajan birkaç saniye içinde uygulayacak).'
+    });
+  } catch (err) {
+    console.error('[NetWatch] Command error:', err);
+    return res.status(500).json({ ok: false, error: 'Komut kuyruğa alınamadı.' });
+  }
+});
 
 app.post('/api/register', async (req, res) => {
   try {

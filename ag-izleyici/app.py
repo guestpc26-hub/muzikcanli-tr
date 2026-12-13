@@ -2,6 +2,8 @@ import json
 import os
 import threading
 import time
+import urllib.error
+import urllib.request
 import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -29,8 +31,11 @@ from scanner import get_local_ip, scan_network
 HOST = "0.0.0.0"
 PORT = 5050
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+DEFAULT_CLOUD_SYNC_URL = "https://muzikcanli-tr.onrender.com"
+CLOUD_SYNC_INTERVAL_SEC = 6
 
 state_lock = threading.Lock()
+cloud_push_lock = threading.Lock()
 scanner_state = {
     "scanning": False,
     "subnet": "",
@@ -94,6 +99,7 @@ def run_single_scan(force_baseline_if_empty: bool = True) -> dict:
     finally:
         with state_lock:
             scanner_state["scanning"] = False
+        threading.Thread(target=push_snapshot_to_cloud, daemon=True).start()
 
 
 def background_scanner_loop() -> None:
@@ -109,7 +115,210 @@ def get_safe_config() -> dict:
     safe = dict(cfg)
     safe["has_password"] = bool((cfg.get("smtp_password") or "").strip())
     safe["smtp_password"] = ""
+    safe["cloud_sync_url"] = get_cloud_sync_url(cfg)
     return safe
+
+
+def get_cloud_sync_url(cfg: dict = None) -> str:
+    if cfg is None:
+        cfg = load_config()
+    raw = (
+        cfg.get("cloud_sync_url")
+        or os.environ.get("CLOUD_SYNC_URL")
+        or DEFAULT_CLOUD_SYNC_URL
+    )
+    return str(raw).strip().rstrip("/")
+
+
+def build_status_payload() -> dict:
+    devices = get_all_devices()
+    online = [d for d in devices if d.get("is_online")]
+    blocked = [d for d in devices if d.get("access_status") == "blocked"]
+    events = get_recent_events(60)
+    with state_lock:
+        st = dict(scanner_state)
+    return {
+        "scanner": st,
+        "local_url": f"http://{get_local_ip()}:{PORT}",
+        "counts": {
+            "online": len(online),
+            "total": len(devices),
+            "offline": len(devices) - len(online),
+            "blocked": len(blocked),
+        },
+        "online_devices": online,
+        "all_devices": devices,
+        "blocked_devices": blocked,
+        "events": events,
+        "config": get_safe_config(),
+    }
+
+
+def apply_settings_update(body: dict) -> dict:
+    current = load_config()
+    for key in (
+        "recipient_email",
+        "smtp_host",
+        "smtp_user",
+        "main_modem_ip",
+        "main_modem_name",
+        "router_ip",
+        "router_name",
+        "cloud_sync_url",
+    ):
+        if key in body:
+            current[key] = str(body[key]).strip()
+    if "smtp_port" in body:
+        try:
+            current["smtp_port"] = int(body["smtp_port"])
+        except (ValueError, TypeError):
+            pass
+    if "scan_interval_sec" in body:
+        try:
+            current["scan_interval_sec"] = max(10, int(body["scan_interval_sec"]))
+        except (ValueError, TypeError):
+            pass
+    if "send_report_on_start" in body:
+        current["send_report_on_start"] = bool(body["send_report_on_start"])
+    if "notify_sound" in body:
+        current["notify_sound"] = bool(body["notify_sound"])
+    if body.get("smtp_password"):
+        current["smtp_password"] = str(body["smtp_password"]).strip().replace(" ", "")
+    save_config(current)
+    log_event("info", "Ayarlar güncellendi.")
+    return get_safe_config()
+
+
+def execute_remote_command(cmd: dict) -> bool:
+    if not isinstance(cmd, dict):
+        return False
+    action = str(cmd.get("action") or "").strip()
+    payload = cmd.get("payload") if isinstance(cmd.get("payload"), dict) else {}
+
+    try:
+        if action == "scan":
+            run_single_scan()
+            return True
+
+        if action == "access":
+            mac = str(payload.get("mac") or "").strip()
+            status = str(payload.get("status") or "unknown").strip()
+            ok = update_device_access_status(mac, status)
+            if ok:
+                if status == "blocked":
+                    log_event(
+                        "new_device",
+                        f"Cihaz engellendi olarak işaretlendi ({mac}). Router/modem MAC filtresinden erişimini kesebilirsiniz.",
+                        mac,
+                    )
+                elif status == "allowed":
+                    log_event("info", f"Cihaza izin verildi (güvenilir olarak işaretlendi): {mac}", mac)
+            return ok
+
+        if action == "update":
+            mac = str(payload.get("mac") or "").strip()
+            return update_device_info(
+                mac,
+                payload.get("custom_name"),
+                payload.get("bluetooth_name"),
+                payload.get("ap_source"),
+            )
+
+        if action == "delete":
+            mac = str(payload.get("mac") or "").strip()
+            ok = delete_device(mac)
+            if ok:
+                log_event("info", f"Cihaz kaydı silindi ({mac}). Tekrar bağlanırsa yeni cihaz sayılacak.", mac)
+            return ok
+
+        if action == "send-report":
+            cfg = load_config()
+            ok, _ = send_device_list_report(get_all_devices(), cfg)
+            return ok
+
+        if action == "test-notification":
+            cfg = load_config()
+            sample = {
+                "ip": "192.168.0.250",
+                "mac": "AA:BB:CC:DD:EE:FF",
+                "hostname": "Test-Cihaz",
+                "vendor": "Test Ünlem Bildirimi",
+                "first_seen": now_str(),
+            }
+            show_new_device_notification(sample, play_sound=bool(cfg.get("notify_sound", True)))
+            return True
+
+        if action == "test-new-device":
+            cfg = load_config()
+            sample = {
+                "ip": "192.168.0.250",
+                "mac": "AA:BB:CC:DD:EE:FF",
+                "hostname": "Test-Yeni-Cihaz",
+                "vendor": "Simülasyon Cihazı",
+                "first_seen": now_str(),
+            }
+            show_new_device_notification(sample, play_sound=bool(cfg.get("notify_sound", True)))
+            ok, _ = send_new_device_alert_twice(sample, cfg)
+            return ok
+
+        if action == "dismiss-alert":
+            with state_lock:
+                scanner_state["latest_new_alert"] = None
+            return True
+
+        if action == "settings":
+            apply_settings_update(payload)
+            return True
+    except Exception as exc:
+        log_event("error", f"Bulut komutu ({action}) uygulanırken hata: {exc}")
+        return False
+    return False
+
+
+def push_snapshot_to_cloud(cloud_url: str = "", process_commands: bool = True) -> bool:
+    target_base = (cloud_url or get_cloud_sync_url()).strip().rstrip("/")
+    if not target_base:
+        return False
+
+    endpoint = f"{target_base}/api/netwatch/push"
+    commands = []
+
+    with cloud_push_lock:
+        try:
+            body = json.dumps({"snapshot": build_status_payload()}, ensure_ascii=False).encode("utf-8")
+            req = urllib.request.Request(
+                endpoint,
+                data=body,
+                headers={
+                    "Content-Type": "application/json; charset=utf-8",
+                    "User-Agent": "AgIzleyiciAgent/1.0",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=6) as resp:
+                raw = resp.read().decode("utf-8", errors="ignore")
+                data = json.loads(raw) if raw else {}
+                if isinstance(data, dict) and isinstance(data.get("commands"), list):
+                    commands = data["commands"]
+        except Exception:
+            return False
+
+    if process_commands and commands:
+        for cmd in commands:
+            execute_remote_command(cmd)
+        push_snapshot_to_cloud(target_base, process_commands=False)
+
+    return True
+
+
+def background_cloud_sync_loop() -> None:
+    time.sleep(2)
+    while True:
+        try:
+            push_snapshot_to_cloud()
+        except Exception:
+            pass
+        time.sleep(CLOUD_SYNC_INTERVAL_SEC)
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
@@ -177,29 +386,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/api/status":
-            devices = get_all_devices()
-            online = [d for d in devices if d.get("is_online")]
-            blocked = [d for d in devices if d.get("access_status") == "blocked"]
-            events = get_recent_events(60)
-            with state_lock:
-                st = dict(scanner_state)
-            self._send_json(
-                {
-                    "scanner": st,
-                    "local_url": f"http://{get_local_ip()}:{PORT}",
-                    "counts": {
-                        "online": len(online),
-                        "total": len(devices),
-                        "offline": len(devices) - len(online),
-                        "blocked": len(blocked),
-                    },
-                    "online_devices": online,
-                    "all_devices": devices,
-                    "blocked_devices": blocked,
-                    "events": events,
-                    "config": get_safe_config(),
-                }
-            )
+            self._send_json(build_status_payload())
             return
 
         if parsed.path == "/api/sessions":
@@ -250,29 +437,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/api/settings":
-            current = load_config()
-            for key in ("recipient_email", "smtp_host", "smtp_user", "main_modem_ip", "main_modem_name", "router_ip", "router_name"):
-                if key in body:
-                    current[key] = str(body[key]).strip()
-            if "smtp_port" in body:
-                try:
-                    current["smtp_port"] = int(body["smtp_port"])
-                except ValueError:
-                    pass
-            if "scan_interval_sec" in body:
-                try:
-                    current["scan_interval_sec"] = max(10, int(body["scan_interval_sec"]))
-                except ValueError:
-                    pass
-            if "send_report_on_start" in body:
-                current["send_report_on_start"] = bool(body["send_report_on_start"])
-            if "notify_sound" in body:
-                current["notify_sound"] = bool(body["notify_sound"])
-            if body.get("smtp_password"):
-                current["smtp_password"] = str(body["smtp_password"]).strip().replace(" ", "")
-            save_config(current)
-            log_event("info", "Ayarlar güncellendi.")
-            self._send_json({"ok": True, "config": get_safe_config()})
+            safe_cfg = apply_settings_update(body)
+            self._send_json({"ok": True, "config": safe_cfg})
             return
 
         if parsed.path == "/api/send-report":
@@ -324,12 +490,17 @@ def main() -> None:
     scanner_thread = threading.Thread(target=background_scanner_loop, daemon=True)
     scanner_thread.start()
 
+    cloud_sync_thread = threading.Thread(target=background_cloud_sync_loop, daemon=True)
+    cloud_sync_thread.start()
+
     server = ThreadingHTTPServer((HOST, PORT), DashboardHandler)
     local_url = f"http://127.0.0.1:{PORT}"
     lan_url = f"http://{get_local_ip()}:{PORT}"
+    cloud_url = get_cloud_sync_url()
     print("==================================================")
     print(f"  Ağ İzleyici Başlatıldı: {local_url}")
     print(f"  Telefon / Mobil Erişim: {lan_url}")
+    print(f"  Bulut Senkronizasyonu:  {cloud_url}/ag-izleyici/")
     print("  Durdurmak için CTRL+C tuşlarına basın.")
     print("==================================================")
 

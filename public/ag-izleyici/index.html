@@ -86,6 +86,16 @@
       background: rgba(239, 68, 68, 0.18);
       color: #fca5a5;
     }
+    .pill.cloud-live {
+      background: rgba(59, 130, 246, 0.22);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #93c5fd;
+    }
+    .pill.cloud-cache {
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      color: #fcd34d;
+    }
 
     /* Offline Agent Banner */
     .offline-banner {
@@ -375,10 +385,10 @@
     <!-- Offline / Unreachable Agent Banner -->
     <div class="offline-banner" id="offlineBanner">
       <div style="flex:1;min-width:260px;">
-        <div class="offline-banner-title">Yerel Ağ İzleyici Ajanına Ulaşılamıyor (<span id="offlineBannerUrl" class="mono">http://127.0.0.1:5050</span>)</div>
+        <div class="offline-banner-title">Henüz Canlı Ağ Verisi Senkronize Edilmedi (<span id="offlineBannerUrl" class="mono">http://127.0.0.1:5050</span>)</div>
         <div class="offline-banner-body">
-          Ağ cihazlarını canlı izlemek için bilgisayarınızdaki <code>ag-izleyici</code> klasöründen <strong><code>Baslat.bat</code></strong> dosyasını çalıştırın.<br />
-          Başka bir cihazdan veya telefondan bağlanıyorsanız, yukarıdaki <strong>Yerel Ajan</strong> kutusuna bilgisayarınızın yerel IP adresini (ör. <code>http://192.168.0.97:5050</code>) yazıp <strong>Bağlan</strong> düğmesine tıklayın.
+          Ev bilgisayarınızdaki <code>ag-izleyici</code> klasöründen <strong><code>Baslat.bat</code></strong> dosyasını bir kez çalıştırdığınızda tüm cihazlar otomatik olarak buluta senkronize edilir ve telefon, tablet veya diğer bilgisayarlardan canlı olarak görüntülenebilir.<br />
+          Aynı Wi-Fi ağındaysanız dilerseniz yukarıdaki <strong>Yerel Ajan</strong> kutusuna bilgisayarınızın yerel IP adresini (ör. <code>http://192.168.0.97:5050</code>) yazıp doğrudan da bağlanabilirsiniz.
         </div>
       </div>
       <button type="button" class="small" onclick="refreshStatus()">Tekrar Dene</button>
@@ -658,7 +668,10 @@
   <script>
     const AGENT_STORAGE_KEY = "ag_izleyici_agent_url";
     const DEFAULT_AGENT_URL = "http://127.0.0.1:5050";
+    const LOCAL_AGENT_TIMEOUT_MS = 1800;
 
+    let connectionMode = "connecting"; // 'local' | 'cloud' | 'offline'
+    let cloudMeta = { last_push_at: null, agent_live: false };
     let settingsLoaded = false;
     let latestBtDevices = [];
     let latestAgentConfig = null;
@@ -768,16 +781,47 @@
       return base + p;
     }
 
-    function setAgentConnectionState(connected) {
+    async function fetchWithTimeout(url, options = {}, timeoutMs = LOCAL_AGENT_TIMEOUT_MS) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function formatSyncClock(isoStr) {
+      if (!isoStr) return "-";
+      try {
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return String(isoStr).slice(11, 19) || "-";
+        return d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      } catch (e) {
+        return "-";
+      }
+    }
+
+    function setAgentConnectionState(mode, meta) {
+      const resolved = mode === true ? "local" : (mode === false ? "offline" : mode);
+      connectionMode = resolved;
       const pill = document.getElementById("agentStatusPill");
       const banner = document.getElementById("offlineBanner");
       const urlEl = document.getElementById("offlineBannerUrl");
       const base = getAgentUrl();
       if (urlEl) urlEl.textContent = base;
-      if (connected) {
+
+      if (resolved === "local") {
         if (pill) {
           pill.className = "pill online";
-          pill.innerHTML = '<span class="dot"></span>Bağlı';
+          pill.innerHTML = "🟢 Yerel Ajan Bağlı";
+        }
+        if (banner) banner.classList.remove("show");
+      } else if (resolved === "cloud") {
+        const isLive = Boolean(meta && meta.agent_live);
+        if (pill) {
+          pill.className = isLive ? "pill cloud-live" : "pill cloud-cache";
+          pill.innerHTML = isLive ? "☁️ Bulut Senkronu (Canlı)" : "☁️ Bulut Önbellek";
         }
         if (banner) banner.classList.remove("show");
       } else {
@@ -787,8 +831,34 @@
         }
         if (banner) banner.classList.add("show");
         const sub = document.getElementById("subtitle");
-        if (sub) sub.textContent = `Yerel ajana ulaşılamıyor (${base})`;
+        if (sub) sub.textContent = "Henüz yerel ajan veya bulut senkron verisi yok — Ev PC'sinde Baslat.bat çalıştırın";
       }
+    }
+
+    async function sendNetwatchAction(localPath, cloudAction, payload = {}) {
+      if (connectionMode === "local") {
+        try {
+          const res = await fetchWithTimeout(apiUrl(localPath), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }, 5000);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          return { ...data, viaCloud: false };
+        } catch (localErr) {
+          // Local agent dropped mid-session; fall through to cloud command queue
+        }
+      }
+
+      const cloudRes = await fetchWithTimeout("/api/netwatch/command", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: cloudAction, payload })
+      }, 6000);
+      if (!cloudRes.ok) throw new Error("HTTP " + cloudRes.status);
+      const cloudData = await cloudRes.json();
+      return { ...cloudData, viaCloud: true };
     }
 
     function connectAgent() {
@@ -967,7 +1037,7 @@
       document.getElementById("sessionModalBody").innerHTML = "Yükleniyor...";
       document.getElementById("sessionModal").classList.add("show");
       try {
-        const res = await fetch(apiUrl("/api/sessions?mac=" + encodeURIComponent(mac)));
+        const res = await fetchWithTimeout(apiUrl("/api/sessions?mac=" + encodeURIComponent(mac)), {}, LOCAL_AGENT_TIMEOUT_MS);
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         if (!data.sessions || !data.sessions.length) {
@@ -990,7 +1060,11 @@
           </table>
         `;
       } catch (err) {
-        document.getElementById("sessionModalBody").innerHTML = "<p style='color:#fca5a5;'>Oturum geçmişi alınamadı. Yerel ajan bağlantısını kontrol edin.</p>";
+        if (connectionMode === "cloud") {
+          document.getElementById("sessionModalBody").innerHTML = "<p style='color:#93c5fd;'>Bulut senkron modunda detaylı oturum geçmişi yerel ajan üzerinden alınır. Cihazın son bağlantı saat aralığı ve toplam süresi ana tabloda gösterilmektedir.</p>";
+        } else {
+          document.getElementById("sessionModalBody").innerHTML = "<p style='color:#fca5a5;'>Oturum geçmişi alınamadı. Yerel ajan bağlantısını kontrol edin.</p>";
+        }
       }
     }
 
@@ -1009,154 +1083,188 @@
 
     async function submitEditDevice(e) {
       e.preventDefault();
+      const payload = {
+        mac: document.getElementById("editMac").value,
+        custom_name: document.getElementById("editName").value,
+        bluetooth_name: document.getElementById("editBt").value,
+        ap_source: document.getElementById("editAp").value,
+      };
       try {
-        const res = await fetch(apiUrl("/api/device/update"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            mac: document.getElementById("editMac").value,
-            custom_name: document.getElementById("editName").value,
-            bluetooth_name: document.getElementById("editBt").value,
-            ap_source: document.getElementById("editAp").value,
-          })
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await sendNetwatchAction("/api/device/update", "update", payload);
         closeModal("editModal");
-        showToast("Cihaz bilgileri güncellendi.");
+        showToast(data.viaCloud ? (data.message || "Cihaz güncellemesi bulut kuyruğuna alındı.") : "Cihaz bilgileri güncellendi.");
         refreshStatus();
       } catch (err) {
-        showToast("Yerel ajana ulaşılamadı. Değişiklik kaydedilemedi.");
+        showToast("Değişiklik gönderilemedi. İnternet veya ajan bağlantınızı kontrol edin.");
+      }
+    }
+
+    function renderStatusData(data, ctx) {
+      const scanner = data.scanner || {};
+      const counts = data.counts || { online: 0, total: 0, offline: 0, blocked: 0 };
+      const cfg = data.config || {};
+      const allDevices = data.all_devices || [];
+      const onlineDevices = data.online_devices || [];
+      const blockedList = data.blocked_devices || [];
+      const events = data.events || [];
+
+      renderApCards(scanner.wifi_topology);
+      latestBtDevices = scanner.bluetooth_devices || [];
+
+      document.getElementById("statOnline").textContent = counts.online ?? onlineDevices.length;
+      document.getElementById("statTotal").textContent = counts.total ?? allDevices.length;
+      document.getElementById("statOffline").textContent = `Çevrimdışı: ${counts.offline ?? Math.max(0, allDevices.length - onlineDevices.length)}`;
+      document.getElementById("statBtCount").textContent = latestBtDevices.length;
+      document.getElementById("statLastScan").textContent = scanner.last_scan
+        ? `Son tarama: ${String(scanner.last_scan).slice(11)}`
+        : "İlk tarama yapılıyor...";
+
+      if (ctx && ctx.mode === "cloud") {
+        const syncLabel = ctx.meta && ctx.meta.agent_live ? "Canlı" : "Önbellek";
+        const syncClock = formatSyncClock(ctx.meta && ctx.meta.last_push_at);
+        document.getElementById("subtitle").textContent =
+          `☁️ Bulut Senkronu (${syncLabel}) • Alt Ağ: ${scanner.subnet || "-"} • Son senkron: ${syncClock}`;
+      } else {
+        document.getElementById("subtitle").textContent = scanner.scanning
+          ? "Ağ şu an taranıyor..."
+          : `Alt Ağ: ${scanner.subnet || "-"} • Her ${cfg.scan_interval_sec || 20} sn'de bir otomatik kontrol`;
+      }
+
+      // This PC GB stat
+      const thisPc = allDevices.find(d => d.is_this_pc);
+      if (thisPc) {
+        const tot = (thisPc.bytes_rx || 0) + (thisPc.bytes_tx || 0);
+        document.getElementById("statPcGb").textContent = fmtBytes(tot) || "0 MB";
+        document.getElementById("statPcDetail").textContent = `↓ ${fmtBytes(thisPc.bytes_rx) || "0 MB"} • ↑ ${fmtBytes(thisPc.bytes_tx) || "0 MB"}`;
+      }
+
+      updateEmailUI(cfg);
+
+      const banner = document.getElementById("alertBanner");
+      if (scanner.latest_new_alert) {
+        const a = scanner.latest_new_alert;
+        document.getElementById("alertText").textContent =
+          `IP: ${a.ip} • MAC: ${a.mac} • ${a.detailed_name || a.hostname || a.vendor} (${a.first_seen})`;
+        banner.classList.add("show");
+      } else {
+        banner.classList.remove("show");
+      }
+
+      document.getElementById("tbodyOnline").innerHTML = renderDeviceRows(onlineDevices, cfg);
+      document.getElementById("tbodyAll").innerHTML = renderDeviceRows(allDevices, cfg);
+
+      document.getElementById("tabBlocked").textContent = `Engellenen Cihazlar (${blockedList.length})`;
+      document.getElementById("tbodyBlocked").innerHTML = blockedList.length
+        ? blockedList.map(d => {
+            const name = d.custom_name || d.detailed_name || d.hostname || "İsimsiz Cihaz";
+            const st = d.is_online
+              ? `<span class="pill online"><span class="dot"></span>Hâlâ Ağda!</span>`
+              : `<span class="pill offline"><span class="dot"></span>Çevrimdışı</span>`;
+            return `
+              <tr>
+                <td>${st}</td>
+                <td>
+                  <div class="mono" style="font-weight:700;">${esc(d.ip)}</div>
+                  <div class="mono" style="color:var(--muted);font-size:11.5px;">${esc(d.mac)}</div>
+                </td>
+                <td>
+                  <strong>${esc(name)}</strong>
+                  <div style="font-size:11.5px;color:var(--muted);">${esc(d.vendor)}</div>
+                </td>
+                <td style="font-size:12px;color:var(--muted);">${esc(d.blocked_at || "-")}</td>
+                <td style="white-space:nowrap;">
+                  <button class="small" onclick="copyText('${esc(d.mac)}')">MAC Kopyala</button>
+                  <button class="success" onclick="setAccess('${esc(d.mac)}', 'allowed')">Engeli Kaldır / İzin Ver</button>
+                </td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">Engellenmiş cihaz yok.</td></tr>`;
+
+      document.getElementById("tbodyBt").innerHTML = latestBtDevices.length
+        ? latestBtDevices.map(b => `
+            <tr>
+              <td><strong>${esc(b.name)}</strong></td>
+              <td class="mono">${esc(b.bt_mac)}</td>
+              <td><span class="pill ${b.status === 'OK' ? 'online' : 'offline'}">${esc(b.status)}</span></td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:20px;">Eşli Bluetooth cihazı bulunamadı.</td></tr>`;
+
+      const evEl = document.getElementById("eventList");
+      evEl.innerHTML = events.length
+        ? events.map(e => `
+            <div class="event-item ${esc(e.event_type)}">
+              <div>${esc(e.message)}</div>
+              <div class="event-time">${esc(e.timestamp)}</div>
+            </div>
+          `).join("")
+        : `<div style="color:var(--muted);text-align:center;padding:20px;">Henüz olay kaydı yok.</div>`;
+
+      if (!settingsLoaded) {
+        const authEmail = getLoggedInEmail();
+        const savedRecip = (cfg.recipient_email || "").trim();
+        const savedSmtp = (cfg.smtp_user || "").trim();
+        document.getElementById("cfgRecipient").value = (savedRecip && savedRecip.toLowerCase() !== "guestpc26@gmail.com") ? savedRecip : authEmail;
+        document.getElementById("cfgSmtpUser").value = (savedSmtp && savedSmtp.toLowerCase() !== "guestpc26@gmail.com") ? savedSmtp : authEmail;
+        document.getElementById("cfgSmtpHost").value = cfg.smtp_host || "smtp.gmail.com";
+        document.getElementById("cfgSmtpPort").value = cfg.smtp_port || 587;
+        document.getElementById("cfgInterval").value = cfg.scan_interval_sec || 20;
+        document.getElementById("cfgModemIp").value = cfg.main_modem_ip || "192.168.0.1";
+        document.getElementById("cfgModemName").value = cfg.main_modem_name || "";
+        document.getElementById("cfgRouterIp").value = cfg.router_ip || "192.168.0.14";
+        document.getElementById("cfgRouterName").value = cfg.router_name || "";
+        document.getElementById("cfgNotifySound").checked = !!cfg.notify_sound;
+        document.getElementById("cfgSendOnStart").checked = !!cfg.send_report_on_start;
+        settingsLoaded = true;
       }
     }
 
     async function refreshStatus() {
+      // 1. Try local agent first with fast 1800ms timeout
       try {
-        const res = await fetch(apiUrl("/api/status"));
+        const res = await fetchWithTimeout(apiUrl("/api/status"), {}, LOCAL_AGENT_TIMEOUT_MS);
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
-        setAgentConnectionState(true);
-
-        renderApCards(data.scanner.wifi_topology);
-        latestBtDevices = data.scanner.bluetooth_devices || [];
-
-        document.getElementById("statOnline").textContent = data.counts.online;
-        document.getElementById("statTotal").textContent = data.counts.total;
-        document.getElementById("statOffline").textContent = `Çevrimdışı: ${data.counts.offline}`;
-        document.getElementById("statBtCount").textContent = latestBtDevices.length;
-        document.getElementById("statLastScan").textContent = data.scanner.last_scan
-          ? `Son tarama: ${data.scanner.last_scan.slice(11)}`
-          : "İlk tarama yapılıyor...";
-        document.getElementById("subtitle").textContent = data.scanner.scanning
-          ? "Ağ şu an taranıyor..."
-          : `Alt Ağ: ${data.scanner.subnet || "-"} • Her ${data.config.scan_interval_sec} sn'de bir otomatik kontrol`;
-
-        // This PC GB stat
-        const thisPc = data.all_devices.find(d => d.is_this_pc);
-        if (thisPc) {
-          const tot = (thisPc.bytes_rx || 0) + (thisPc.bytes_tx || 0);
-          document.getElementById("statPcGb").textContent = fmtBytes(tot) || "0 MB";
-          document.getElementById("statPcDetail").textContent = `↓ ${fmtBytes(thisPc.bytes_rx) || "0 MB"} • ↑ ${fmtBytes(thisPc.bytes_tx) || "0 MB"}`;
-        }
-
-        updateEmailUI(data.config);
-
-        const banner = document.getElementById("alertBanner");
-        if (data.scanner.latest_new_alert) {
-          const a = data.scanner.latest_new_alert;
-          document.getElementById("alertText").textContent =
-            `IP: ${a.ip} • MAC: ${a.mac} • ${a.detailed_name || a.hostname || a.vendor} (${a.first_seen})`;
-          banner.classList.add("show");
-        } else {
-          banner.classList.remove("show");
-        }
-
-        document.getElementById("tbodyOnline").innerHTML = renderDeviceRows(data.online_devices, data.config);
-        document.getElementById("tbodyAll").innerHTML = renderDeviceRows(data.all_devices, data.config);
-
-        const blockedList = data.blocked_devices || [];
-        document.getElementById("tabBlocked").textContent = `Engellenen Cihazlar (${blockedList.length})`;
-        document.getElementById("tbodyBlocked").innerHTML = blockedList.length
-          ? blockedList.map(d => {
-              const name = d.custom_name || d.detailed_name || d.hostname || "İsimsiz Cihaz";
-              const st = d.is_online
-                ? `<span class="pill online"><span class="dot"></span>Hâlâ Ağda!</span>`
-                : `<span class="pill offline"><span class="dot"></span>Çevrimdışı</span>`;
-              return `
-                <tr>
-                  <td>${st}</td>
-                  <td>
-                    <div class="mono" style="font-weight:700;">${esc(d.ip)}</div>
-                    <div class="mono" style="color:var(--muted);font-size:11.5px;">${esc(d.mac)}</div>
-                  </td>
-                  <td>
-                    <strong>${esc(name)}</strong>
-                    <div style="font-size:11.5px;color:var(--muted);">${esc(d.vendor)}</div>
-                  </td>
-                  <td style="font-size:12px;color:var(--muted);">${esc(d.blocked_at || "-")}</td>
-                  <td style="white-space:nowrap;">
-                    <button class="small" onclick="copyText('${esc(d.mac)}')">MAC Kopyala</button>
-                    <button class="success" onclick="setAccess('${esc(d.mac)}', 'allowed')">Engeli Kaldır / İzin Ver</button>
-                  </td>
-                </tr>
-              `;
-            }).join("")
-          : `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">Engellenmiş cihaz yok.</td></tr>`;
-
-        document.getElementById("tbodyBt").innerHTML = latestBtDevices.length
-          ? latestBtDevices.map(b => `
-              <tr>
-                <td><strong>${esc(b.name)}</strong></td>
-                <td class="mono">${esc(b.bt_mac)}</td>
-                <td><span class="pill ${b.status === 'OK' ? 'online' : 'offline'}">${esc(b.status)}</span></td>
-              </tr>
-            `).join("")
-          : `<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:20px;">Eşli Bluetooth cihazı bulunamadı.</td></tr>`;
-
-        const evEl = document.getElementById("eventList");
-        evEl.innerHTML = data.events.length
-          ? data.events.map(e => `
-              <div class="event-item ${esc(e.event_type)}">
-                <div>${esc(e.message)}</div>
-                <div class="event-time">${esc(e.timestamp)}</div>
-              </div>
-            `).join("")
-          : `<div style="color:var(--muted);text-align:center;padding:20px;">Henüz olay kaydı yok.</div>`;
-
-        if (!settingsLoaded) {
-          const authEmail = getLoggedInEmail();
-          const savedRecip = (data.config.recipient_email || "").trim();
-          const savedSmtp = (data.config.smtp_user || "").trim();
-          document.getElementById("cfgRecipient").value = (savedRecip && savedRecip.toLowerCase() !== "guestpc26@gmail.com") ? savedRecip : authEmail;
-          document.getElementById("cfgSmtpUser").value = (savedSmtp && savedSmtp.toLowerCase() !== "guestpc26@gmail.com") ? savedSmtp : authEmail;
-          document.getElementById("cfgSmtpHost").value = data.config.smtp_host || "smtp.gmail.com";
-          document.getElementById("cfgSmtpPort").value = data.config.smtp_port || 587;
-          document.getElementById("cfgInterval").value = data.config.scan_interval_sec || 20;
-          document.getElementById("cfgModemIp").value = data.config.main_modem_ip || "192.168.0.1";
-          document.getElementById("cfgModemName").value = data.config.main_modem_name || "";
-          document.getElementById("cfgRouterIp").value = data.config.router_ip || "192.168.0.14";
-          document.getElementById("cfgRouterName").value = data.config.router_name || "";
-          document.getElementById("cfgNotifySound").checked = !!data.config.notify_sound;
-          document.getElementById("cfgSendOnStart").checked = !!data.config.send_report_on_start;
-          settingsLoaded = true;
-        }
-      } catch (err) {
-        setAgentConnectionState(false);
-        updateEmailUI(null);
+        setAgentConnectionState("local");
+        renderStatusData(data, { mode: "local" });
+        return;
+      } catch (localErr) {
+        // 2. Automatically fall back to same-origin Render Cloud Relay snapshot
       }
+
+      try {
+        const cloudRes = await fetchWithTimeout("/api/netwatch/snapshot", {}, 5000);
+        if (cloudRes.ok) {
+          const cloudData = await cloudRes.json();
+          if (cloudData && cloudData.has_snapshot && cloudData.snapshot) {
+            cloudMeta = {
+              last_push_at: cloudData.last_push_at || null,
+              agent_live: Boolean(cloudData.agent_live),
+            };
+            setAgentConnectionState("cloud", cloudMeta);
+            renderStatusData(cloudData.snapshot, { mode: "cloud", meta: cloudMeta });
+            return;
+          }
+        }
+      } catch (cloudErr) {
+        // Both local and cloud unavailable
+      }
+
+      setAgentConnectionState("offline");
+      updateEmailUI(null);
     }
 
     async function triggerScan() {
       const btn = document.getElementById("btnScan");
       btn.disabled = true;
       try {
-        const res = await fetch(apiUrl("/api/scan"), { method: "POST" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        showToast("Ağ ve Bluetooth taraması başlatıldı...");
-        setTimeout(() => { btn.disabled = false; refreshStatus(); }, 2500);
+        const data = await sendNetwatchAction("/api/scan", "scan", {});
+        showToast(data.viaCloud ? (data.message || "Tarama komutu bulut kuyruğuna alındı.") : "Ağ ve Bluetooth taraması başlatıldı...");
+        setTimeout(() => { btn.disabled = false; refreshStatus(); }, data.viaCloud ? 4500 : 2500);
       } catch (err) {
         btn.disabled = false;
-        setAgentConnectionState(false);
-        showToast("Yerel ajana ulaşılamadı. Baslat.bat çalışıyor mu kontrol edin.");
+        showToast("Tarama komutu gönderilemedi. Bağlantınızı kontrol edin.");
       }
     }
 
@@ -1165,14 +1273,11 @@
       btn.disabled = true;
       showToast("Detaylı cihaz raporu e-posta ile gönderiliyor...");
       try {
-        const res = await fetch(apiUrl("/api/send-report"), { method: "POST" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
+        const data = await sendNetwatchAction("/api/send-report", "send-report", {});
         showToast(data.message || (data.ok ? "Gönderildi!" : "Hata oluştu."));
         refreshStatus();
       } catch (err) {
-        setAgentConnectionState(false);
-        showToast("Yerel ajana ulaşılamadı. Rapor gönderilemedi.");
+        showToast("Rapor komutu gönderilemedi. Bağlantınızı kontrol edin.");
       } finally {
         btn.disabled = false;
       }
@@ -1180,41 +1285,31 @@
 
     async function testNotification() {
       try {
-        const res = await fetch(apiUrl("/api/test-notification"), { method: "POST" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        showToast(data.message);
+        const data = await sendNetwatchAction("/api/test-notification", "test-notification", {});
+        showToast(data.message || "Bildirim testi gönderildi.");
       } catch (err) {
-        setAgentConnectionState(false);
-        showToast("Yerel ajana ulaşılamadı.");
+        showToast("Bildirim testi gönderilemedi.");
       }
     }
 
     async function testNewDeviceFlow() {
       showToast("Yeni cihaz simülasyonu çalışıyor (! bildirim + 2x e-posta)...");
       try {
-        const res = await fetch(apiUrl("/api/test-new-device"), { method: "POST" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        showToast(data.message);
+        const data = await sendNetwatchAction("/api/test-new-device", "test-new-device", {});
+        showToast(data.message || "Simülasyon komutu gönderildi.");
         refreshStatus();
       } catch (err) {
-        setAgentConnectionState(false);
-        showToast("Yerel ajana ulaşılamadı.");
+        showToast("Simülasyon komutu gönderilemedi.");
       }
     }
 
     async function setAccess(mac, status) {
       try {
-        const res = await fetch(apiUrl("/api/device/access"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mac, status })
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
+        const data = await sendNetwatchAction("/api/device/access", "access", { mac, status });
         if (data.ok) {
-          if (status === "blocked") {
+          if (data.viaCloud) {
+            showToast(data.message || "Erişim komutu bulut kuyruğuna alındı.");
+          } else if (status === "blocked") {
             showToast("Cihaz engellenenler listesine eklendi! Kesin Wi-Fi kesintisi için MAC adresini modem/router paneline yapıştırabilirsiniz.");
           } else {
             showToast("Cihaza izin verildi (güvenilir).");
@@ -1222,8 +1317,7 @@
           refreshStatus();
         }
       } catch (err) {
-        setAgentConnectionState(false);
-        showToast("Yerel ajana ulaşılamadı.");
+        showToast("İşlem gönderilemedi. Bağlantınızı kontrol edin.");
       }
     }
 
@@ -1234,27 +1328,19 @@
     async function deleteDev(mac) {
       if (!confirm(`${mac} kaydı silinsin mi? Bu cihaz tekrar bağlanırsa 'YENİ CİHAZ' uyarısı verir.`)) return;
       try {
-        const res = await fetch(apiUrl("/api/device/delete"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mac })
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        showToast("Cihaz kaydı silindi.");
+        const data = await sendNetwatchAction("/api/device/delete", "delete", { mac });
+        showToast(data.viaCloud ? (data.message || "Silme komutu bulut kuyruğuna alındı.") : "Cihaz kaydı silindi.");
         refreshStatus();
       } catch (err) {
-        setAgentConnectionState(false);
-        showToast("Yerel ajana ulaşılamadı.");
+        showToast("Silme işlemi gönderilemedi.");
       }
     }
 
     async function dismissAlert() {
       try {
-        await fetch(apiUrl("/api/dismiss-alert"), { method: "POST" });
+        await sendNetwatchAction("/api/dismiss-alert", "dismiss-alert", {});
         refreshStatus();
-      } catch (err) {
-        setAgentConnectionState(false);
-      }
+      } catch (err) {}
     }
 
     async function saveSettings(e) {
@@ -1274,21 +1360,14 @@
         send_report_on_start: document.getElementById("cfgSendOnStart").checked,
       };
       try {
-        const res = await fetch(apiUrl("/api/settings"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
+        const data = await sendNetwatchAction("/api/settings", "settings", payload);
         if (data.ok) {
           document.getElementById("cfgSmtpPass").value = "";
-          showToast("Ayarlar kaydedildi!");
+          showToast(data.viaCloud ? (data.message || "Ayarlar bulut kuyruğuna alındı.") : "Ayarlar kaydedildi!");
           refreshStatus();
         }
       } catch (err) {
-        setAgentConnectionState(false);
-        showToast("Yerel ajana ulaşılamadı. Ayarlar kaydedilemedi.");
+        showToast("Ayarlar gönderilemedi. Bağlantınızı kontrol edin.");
       }
     }
 

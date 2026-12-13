@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MüzikCanlı TR — Bağış & Tam Versiyon Şarkı Yayın Platformu</title>
-  <link rel="stylesheet" href="style.css?v=14" />
+  <link rel="stylesheet" href="style.css?v=15" />
   <link rel="stylesheet" href="/portal-tools.css" />
   <link rel="stylesheet" href="/portal-customizer.css" />
   <link rel="stylesheet" href="/portal-auth.css" />
@@ -47,7 +47,7 @@
 
   <!-- 0. HOŞGELDİNİZ — PLATFORM SEÇİM EKRANI (Canlı Yayın + Kitap Uygulaması) -->
   <div id="welcome-portal" class="welcome-portal">
-    <!-- SOL DİKEY KARE ARAÇ DOCK'U -->
+    <!-- SOL DİKEY KARE ARAÇ DOCK'U (9 Araç Doğrudan Görünür) -->
     <nav id="portal-left-dock" class="portal-left-dock" aria-label="Portal Hızlı Araçları">
       <button type="button" class="portal-dock-btn" data-tool="calculator" title="Hesap Makinesi" onclick="window.PortalTools && window.PortalTools.open('calculator')">
         <span class="portal-dock-icon" aria-hidden="true">🧮</span>
@@ -69,14 +69,22 @@
         <span class="portal-dock-icon" aria-hidden="true">🍅</span>
         <span class="portal-dock-label">Odak</span>
       </button>
+      <button type="button" class="portal-dock-btn" data-tool="converter" title="Birim Çevirici" onclick="window.PortalTools && window.PortalTools.open('converter')">
+        <span class="portal-dock-icon" aria-hidden="true">🔄</span>
+        <span class="portal-dock-label">Çevir</span>
+      </button>
+      <button type="button" class="portal-dock-btn" data-tool="password" title="Şifre Üretici" onclick="window.PortalTools && window.PortalTools.open('password')">
+        <span class="portal-dock-icon" aria-hidden="true">🔐</span>
+        <span class="portal-dock-label">Şifre</span>
+      </button>
+      <button type="button" class="portal-dock-btn" data-tool="dice" title="Zar & Yazı-Tura" onclick="window.PortalTools && window.PortalTools.open('dice')">
+        <span class="portal-dock-icon" aria-hidden="true">🎲</span>
+        <span class="portal-dock-label">Zar</span>
+      </button>
       <a href="/ag-izleyici/" target="_blank" rel="noopener" class="portal-dock-btn portal-dock-btn--netwatch" data-tool="netwatch" title="Ağ İzleyici — Ayrı Sekmede Aç">
         <span class="portal-dock-icon" aria-hidden="true">📡</span>
         <span class="portal-dock-label">Ağ İzle</span>
       </a>
-      <button type="button" class="portal-dock-btn portal-dock-btn--all" data-tool="all-tools" title="Tüm Araçlar (9 Araç)" onclick="window.PortalTools && window.PortalTools.open('all-tools')">
-        <span class="portal-dock-icon" aria-hidden="true">＋</span>
-        <span class="portal-dock-label">Tümü</span>
-      </button>
     </nav>
 
     <div id="portal-shell" class="portal-shell">
@@ -138,7 +146,12 @@
           >
             <span>🔒 Özelleştir</span>
           </button>
-          <div id="portal-auth-slot" class="pa-auth-slot" data-portal-auth-slot></div>
+          <div id="portal-auth-slot" class="pa-auth-slot" data-portal-auth-slot>
+            <button type="button" class="pa-login-btn" data-pa-open="login" onclick="window.PortalAuth && window.PortalAuth.openModal('login')">
+              <span aria-hidden="true">👤</span>
+              <span>Giriş / Kayıt</span>
+            </button>
+          </div>
         </div>
       </div>
 

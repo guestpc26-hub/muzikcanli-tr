@@ -38,14 +38,24 @@
     { id: 'calendar',   label: 'Takvim',   title: 'Takvim',            icon: '📅' },
     { id: 'notes',      label: 'Notlar',   title: 'Not Defteri',       icon: '📝' },
     { id: 'stopwatch',  label: 'Sayaç',    title: 'Kronometre & Sayaç', icon: '⏱️' },
-    { id: 'pomodoro',   label: 'Pomodoro', title: 'Pomodoro',          icon: '🍅' },
-    { id: 'converter',  label: 'Çevirici', title: 'Birim Çevirici',    icon: '🔄' },
+    { id: 'pomodoro',   label: 'Odak',     title: 'Pomodoro Sayacı',   icon: '🍅' },
+    { id: 'converter',  label: 'Çevir',    title: 'Birim Çevirici',    icon: '🔄' },
     { id: 'password',   label: 'Şifre',    title: 'Şifre Üretici',     icon: '🔐' },
     { id: 'dice',       label: 'Zar',      title: 'Zar & Yazı-Tura',   icon: '🎲' },
     { id: 'netwatch',   label: 'Ağ İzle',  title: 'Ağ İzleyici',       icon: '📡', href: '/ag-izleyici/' }
   ];
 
-  const DEFAULT_PINNED_TOOLS = ['calculator', 'calendar', 'notes', 'stopwatch', 'pomodoro', 'netwatch'];
+  const DEFAULT_PINNED_TOOLS = [
+    'calculator',
+    'calendar',
+    'notes',
+    'stopwatch',
+    'pomodoro',
+    'converter',
+    'password',
+    'dice',
+    'netwatch'
+  ];
 
   function cloneDefaultPrefs() {
     return {
@@ -410,13 +420,15 @@
       }
     });
 
-    // Always append compact "+" (Tümü) button so all 9 tools stay 1 click away
-    html +=
-      '<button type="button" class="portal-dock-btn portal-dock-btn--all" data-tool="all-tools" ' +
-        'title="Tüm Araçlar (9 Araç)">' +
-        '<span class="portal-dock-icon" aria-hidden="true">＋</span>' +
-        '<span class="portal-dock-label">Tümü</span>' +
-      '</button>';
+    // Append compact "+" (Tümü) button only when some tools are unpinned so all 9 stay 1 click away
+    if (pinned.length < registry.length) {
+      html +=
+        '<button type="button" class="portal-dock-btn portal-dock-btn--all" data-tool="all-tools" ' +
+          'title="Tüm Araçlar (9 Araç)">' +
+          '<span class="portal-dock-icon" aria-hidden="true">＋</span>' +
+          '<span class="portal-dock-label">Tümü</span>' +
+        '</button>';
+    }
 
     dockEl.innerHTML = html;
 
@@ -491,6 +503,10 @@
     });
 
     // 3. Dock position, size, and pinned tools
+    const dockEl = document.getElementById('portal-left-dock');
+    if (dockEl) {
+      dockEl.classList.toggle('portal-dock--right', prefs.dock.position === 'right');
+    }
     if (portalEl) {
       if (prefs.dock.position && prefs.dock.position !== 'left') {
         portalEl.setAttribute('data-dock-pos', prefs.dock.position);
