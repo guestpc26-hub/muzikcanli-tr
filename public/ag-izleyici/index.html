@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="manifest" href="/ag-izleyici/manifest.json" />
+  <title>Ağ İzleyici — Ana Modem &amp; Router Cihaz Takibi</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #181b24;
+      --surface-2: #222634;
+      --border: #2c3144;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --blue: #3b82f6;
+      --blue-hover: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container { max-width: 1280px; margin: 0 auto; padding: 18px 20px 60px; }
+
+    /* Top Local Agent Connection Bar */
+    .agent-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(135deg, rgba(24, 27, 36, 0.96), rgba(30, 35, 50, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .agent-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .agent-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 260px;
+    }
+    .agent-bar-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .agent-url-input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: var(--text);
+      font-family: Consolas, Monaco, monospace;
+      font-size: 12.5px;
+      width: 240px;
+      max-width: 100%;
+    }
+    .agent-url-input:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+    .pill.disconnected {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+    }
+
+    /* Offline Agent Banner */
+    .offline-banner {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1.5px solid rgba(239, 68, 68, 0.55);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .offline-banner.show { display: flex; }
+    .offline-banner-title {
+      font-weight: 800;
+      color: #fca5a5;
+      font-size: 14.5px;
+      margin-bottom: 4px;
+    }
+    .offline-banner-body {
+      font-size: 13px;
+      color: #e5e7eb;
+      line-height: 1.55;
+    }
+    .offline-banner code {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: Consolas, Monaco, monospace;
+      color: #93c5fd;
+    }
+
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 16px; margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 800; color: #fff;
+    }
+    h1 { margin: 0; font-size: 22px; }
+    .subtitle { color: var(--muted); font-size: 13px; margin-top: 3px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    button, a.btn-link {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      padding: 8px 13px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.15s ease;
+    }
+    button:hover, a.btn-link:hover { background: #2d3345; }
+    button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    button.primary:hover { background: var(--blue-hover); }
+    button.warning { background: rgba(245, 158, 11, 0.16); border-color: var(--amber); color: #fbbf24; }
+    button.warning:hover { background: rgba(245, 158, 11, 0.28); }
+    button.danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; padding: 5px 9px; font-size: 12px; }
+    button.success { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: #34d399; padding: 5px 9px; font-size: 12px; }
+    button.success:hover { background: rgba(16, 185, 129, 0.28); }
+    button.small, a.btn-link.small { padding: 5px 9px; font-size: 12px; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* Dual Wi-Fi AP Cards */
+    .ap-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    .ap-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .ap-card.connected { border-color: rgba(59, 130, 246, 0.65); background: rgba(59, 130, 246, 0.06); }
+    .ap-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ap-meta { font-size: 12.5px; color: var(--muted); margin-top: 5px; }
+
+    /* New device exclamation banner */
+    .alert-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 16px;
+      background: rgba(245, 158, 11, 0.12); border: 2px solid var(--amber);
+      border-radius: 12px; padding: 14px 18px; margin-bottom: 18px;
+    }
+    .alert-banner.show { display: flex; }
+    .alert-left { display: flex; align-items: center; gap: 14px; }
+    .bang-badge {
+      width: 42px; height: 42px; border-radius: 10px; background: var(--amber);
+      color: #181b24; font-size: 28px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    /* Stats */
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px;
+    }
+    .stat-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-val { font-size: 24px; font-weight: 800; margin-top: 5px; }
+    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .green { color: var(--green); }
+    .amber { color: var(--amber); }
+    .blue { color: #60a5fa; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap; }
+    .tab {
+      background: transparent; border: none; border-bottom: 2px solid transparent;
+      border-radius: 0; padding: 10px 14px; color: var(--muted); font-weight: 600;
+    }
+    .tab:hover { background: transparent; color: var(--text); }
+    .tab.active { color: #fff; border-bottom-color: var(--blue); }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; padding: 11px 12px; background: var(--surface-2);
+      color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase;
+    }
+    td { padding: 11px 12px; border-top: 1px solid var(--border); vertical-align: middle; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .mono { font-family: Consolas, Monaco, monospace; font-size: 12.5px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    }
+    .pill.online { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+    .pill.offline { background: rgba(156, 163, 175, 0.14); color: #9ca3af; }
+    .pill.pc { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
+    .pill.bt { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; margin-top: 4px; }
+    .pill.allowed { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; margin-left: 4px; }
+    .pill.blocked { background: rgba(239, 68, 68, 0.2); color: #fca5a5; margin-left: 4px; }
+    .pill.infra-modem-pill {
+      background: rgba(14, 165, 233, 0.24);
+      border: 1px solid rgba(56, 189, 248, 0.65);
+      color: #7dd3fc;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      margin-left: 6px;
+      padding: 2px 8px;
+    }
+    .pill.infra-router-pill {
+      background: rgba(139, 92, 246, 0.26);
+      border: 1px solid rgba(168, 85, 247, 0.65);
+      color: #d8b4fe;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      margin-left: 6px;
+      padding: 2px 8px;
+    }
+    tr.infra-row td {
+      background: transparent;
+    }
+    tr.infra-row:hover td {
+      background: transparent;
+    }
+    tr.infra-row.infra-modem {
+      background: linear-gradient(90deg, rgba(37, 99, 235, 0.28), rgba(14, 165, 233, 0.14));
+      box-shadow: inset 0 0 24px rgba(56, 189, 248, 0.14);
+    }
+    tr.infra-row.infra-modem:hover {
+      background: linear-gradient(90deg, rgba(37, 99, 235, 0.36), rgba(14, 165, 233, 0.2));
+    }
+    tr.infra-row.infra-modem td {
+      border-top-color: rgba(56, 189, 248, 0.36);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+    }
+    tr.infra-row.infra-modem td:first-child {
+      border-left: 4px solid #38bdf8;
+      box-shadow: inset 6px 0 16px -6px rgba(56, 189, 248, 0.65);
+    }
+    tr.infra-row.infra-router {
+      background: linear-gradient(90deg, rgba(124, 58, 237, 0.26), rgba(59, 130, 246, 0.14));
+      box-shadow: inset 0 0 24px rgba(168, 85, 247, 0.14);
+    }
+    tr.infra-row.infra-router:hover {
+      background: linear-gradient(90deg, rgba(124, 58, 237, 0.34), rgba(59, 130, 246, 0.2));
+    }
+    tr.infra-row.infra-router td {
+      border-top-color: rgba(168, 85, 247, 0.36);
+      border-bottom: 1px solid rgba(168, 85, 247, 0.22);
+    }
+    tr.infra-row.infra-router td:first-child {
+      border-left: 4px solid #a855f7;
+      box-shadow: inset 6px 0 16px -6px rgba(168, 85, 247, 0.65);
+    }
+    a.btn-link.infra-panel {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #bae6fd;
+    }
+    a.btn-link.infra-panel:hover {
+      background: rgba(56, 189, 248, 0.3);
+      color: #ffffff;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    .event-list { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .event-item {
+      background: var(--surface-2); border: 1px solid var(--border); border-left: 4px solid var(--blue);
+      border-radius: 8px; padding: 10px 14px; display: flex; justify-content: space-between; gap: 12px; align-items: center;
+    }
+    .event-item.new_device { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.08); }
+    .event-item.email_sent, .event-item.report_sent { border-left-color: var(--green); }
+    .event-item.email_error, .event-item.error { border-left-color: var(--red); }
+    .event-time { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+    .form-grid { padding: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 15px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    input[type="text"], input[type="email"], input[type="password"], input[type="number"], select {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 11px; color: var(--text); font-size: 13.5px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--blue); }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .hint {
+      margin: 0 20px 18px; padding: 12px 15px; background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 10px; font-size: 12.5px; color: #dbeafe; line-height: 1.5;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none;
+      align-items: center; justify-content: center; z-index: 100; padding: 20px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      width: 100%; max-width: 560px; max-height: 85vh; overflow-y: auto; padding: 20px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-title { font-size: 16px; font-weight: 700; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #1f2937;
+      border: 1px solid var(--border); color: #fff; padding: 12px 16px;
+      border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      display: none; max-width: 420px; font-size: 13px; z-index: 110;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Local Agent Connection Bar -->
+    <div class="agent-bar">
+      <div class="agent-bar-left">
+        <a class="btn-link small" href="/">← Portala Dön</a>
+        <span class="pill offline" id="agentStatusPill"><span class="dot"></span>Bağlanıyor...</span>
+      </div>
+      <div class="agent-bar-right">
+        <label class="agent-bar-label" for="agentUrlInput">Yerel Ajan:</label>
+        <input
+          type="text"
+          id="agentUrlInput"
+          class="agent-url-input"
+          placeholder="http://127.0.0.1:5050"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();connectAgent();}"
+        />
+        <button type="button" class="primary small" onclick="connectAgent()">Bağlan</button>
+      </div>
+    </div>
+
+    <!-- Offline / Unreachable Agent Banner -->
+    <div class="offline-banner" id="offlineBanner">
+      <div style="flex:1;min-width:260px;">
+        <div class="offline-banner-title">Yerel Ağ İzleyici Ajanına Ulaşılamıyor (<span id="offlineBannerUrl" class="mono">http://127.0.0.1:5050</span>)</div>
+        <div class="offline-banner-body">
+          Ağ cihazlarını canlı izlemek için bilgisayarınızdaki <code>ag-izleyici</code> klasöründen <strong><code>Baslat.bat</code></strong> dosyasını çalıştırın.<br />
+          Başka bir cihazdan veya telefondan bağlanıyorsanız, yukarıdaki <strong>Yerel Ajan</strong> kutusuna bilgisayarınızın yerel IP adresini (ör. <code>http://192.168.0.97:5050</code>) yazıp <strong>Bağlan</strong> düğmesine tıklayın.
+        </div>
+      </div>
+      <button type="button" class="small" onclick="refreshStatus()">Tekrar Dene</button>
+    </div>
+
+    <header>
+      <div class="brand">
+        <div class="brand-icon">!</div>
+        <div>
+          <h1>Ağ İzleyici — Ana Modem &amp; Router Takibi</h1>
+          <div class="subtitle" id="subtitle">Ağ taranıyor...</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="primary" onclick="triggerScan()" id="btnScan">Şimdi Tara</button>
+        <button onclick="sendReport()" id="btnReport">Cihaz Listesini Mail Gönder</button>
+        <button class="warning" onclick="testNotification()">! Bildirimini Test Et</button>
+      </div>
+    </header>
+
+    <!-- Dual Wi-Fi AP Status (Ana Modem + Salon Router) -->
+    <div class="ap-grid" id="apGrid"></div>
+
+    <div class="alert-banner" id="alertBanner">
+      <div class="alert-left">
+        <div class="bang-badge">!</div>
+        <div>
+          <div style="font-weight:700;color:#fbbf24;font-size:15px;">YENİ CİHAZ AĞA BAĞLANDI!</div>
+          <div id="alertText" style="font-size:13.5px;margin-top:2px;"></div>
+        </div>
+      </div>
+      <button class="small" onclick="dismissAlert()">Kapat</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Anlık Bağlı Cihaz</div>
+        <div class="stat-val green" id="statOnline">-</div>
+        <div class="stat-sub">Ana modem + router ortak ağ</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Genel Toplam Cihaz</div>
+        <div class="stat-val blue" id="statTotal">-</div>
+        <div class="stat-sub" id="statOffline">Çevrimdışı: -</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Bu PC Veri Kullanımı</div>
+        <div class="stat-val" style="font-size:22px;color:#38bdf8;" id="statPcGb">-</div>
+        <div class="stat-sub" id="statPcDetail">İndirme / Yükleme</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Bluetooth Cihazları</div>
+        <div class="stat-val" style="font-size:22px;color:#d8b4fe;" id="statBtCount">-</div>
+        <div class="stat-sub" id="statLastScan">Son tarama: -</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">E-posta Uyarısı</div>
+        <div class="stat-val" style="font-size:17px;" id="statMailStatus">-</div>
+        <div class="stat-sub" id="statRecipient">-</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('online', this)">Anlık Bağlı Cihazlar</button>
+      <button class="tab" onclick="switchTab('all', this)">Genel Bağlanan Tüm Cihazlar</button>
+      <button class="tab" onclick="switchTab('blocked', this)" id="tabBlocked">Engellenen Cihazlar (0)</button>
+      <button class="tab" onclick="switchTab('bt', this)">Bluetooth Cihaz Adları</button>
+      <button class="tab" onclick="switchTab('events', this)">Uyarı &amp; Olay Günlüğü</button>
+      <button class="tab" onclick="switchTab('settings', this)">E-posta &amp; Ağ Ayarları</button>
+    </div>
+
+    <!-- Online Devices -->
+    <section class="panel active" id="panel-online">
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Durum</th>
+                <th>IP &amp; MAC</th>
+                <th>Detaylı Ad / Cihaz &amp; Bluetooth</th>
+                <th>Bağlı Ağ</th>
+                <th>Saat Kaçtan Kaça / Süre</th>
+                <th>İnternet (GB)</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyOnline"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- All Devices -->
+    <section class="panel" id="panel-all">
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Durum</th>
+                <th>Son IP &amp; MAC</th>
+                <th>Detaylı Ad / Cihaz &amp; Bluetooth</th>
+                <th>Bağlı Ağ</th>
+                <th>İlk Bağlanma &amp; Saat Aralığı</th>
+                <th>İnternet (GB)</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyAll"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Blocked Devices -->
+    <section class="panel" id="panel-blocked">
+      <div class="card">
+        <div class="hint" style="margin:14px;">
+          <strong>Engelleme Nasıl Çalışır?</strong> Burada <em>Engelle</em> dediğiniz cihazlar engelli listesine alınır. Cihazın Wi-Fi erişimini tamamen kesmek için <strong>MAC Kopyala</strong> deyip üstteki <strong>Ana Modem (192.168.0.1)</strong> veya <strong>Salon Router (192.168.0.14)</strong> panelindeki <em>MAC Filtreleme / Erişim Kontrolü</em> bölümüne eklemeniz yeterlidir.
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Durum</th>
+                <th>IP &amp; MAC</th>
+                <th>Cihaz Adı &amp; Marka</th>
+                <th>Engellenme Zamanı</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyBlocked"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bluetooth Devices -->
+    <section class="panel" id="panel-bt">
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Bluetooth Cihaz Adı</th>
+                <th>Bluetooth MAC</th>
+                <th>Windows Durumu</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyBt"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Events -->
+    <section class="panel" id="panel-events">
+      <div class="card">
+        <div class="event-list" id="eventList"></div>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section class="panel" id="panel-settings">
+      <div class="card">
+        <form onsubmit="saveSettings(event)">
+          <div class="form-grid">
+            <div class="field">
+              <label>Alıcı E-posta Adresi</label>
+              <input type="email" id="cfgRecipient" required />
+            </div>
+            <div class="field">
+              <label>Gönderen E-posta (SMTP Kullanıcı)</label>
+              <input type="email" id="cfgSmtpUser" required />
+            </div>
+            <div class="field">
+              <label>Gmail Uygulama Şifresi (16 haneli)</label>
+              <input type="password" id="cfgSmtpPass" placeholder="Değiştirmek istemiyorsanız boş bırakın" />
+            </div>
+            <div class="field">
+              <label>SMTP Sunucusu</label>
+              <input type="text" id="cfgSmtpHost" value="smtp.gmail.com" />
+            </div>
+            <div class="field">
+              <label>SMTP Port</label>
+              <input type="number" id="cfgSmtpPort" value="587" />
+            </div>
+            <div class="field">
+              <label>Tarama Aralığı (Saniye)</label>
+              <input type="number" id="cfgInterval" min="10" max="600" value="20" />
+            </div>
+            <div class="field">
+              <label>Ana Modem IP &amp; Adı</label>
+              <input type="text" id="cfgModemIp" placeholder="192.168.0.1" />
+              <input type="text" id="cfgModemName" placeholder="TURKSAT-KABLONET-1ICW-5G (Ana Modem)" style="margin-top:6px;" />
+            </div>
+            <div class="field">
+              <label>Salon Router IP &amp; Adı</label>
+              <input type="text" id="cfgRouterIp" placeholder="192.168.0.14" />
+              <input type="text" id="cfgRouterName" placeholder="Yılmaz ailesi salon_5G (Salon Router)" style="margin-top:6px;" />
+            </div>
+            <div class="field">
+              <label>Bildirim Seçenekleri</label>
+              <div class="checkbox-row">
+                <input type="checkbox" id="cfgNotifySound" />
+                <label for="cfgNotifySound" style="margin:0;color:var(--text);">Yeni cihazda uyarı sesi çal</label>
+              </div>
+              <div class="checkbox-row">
+                <input type="checkbox" id="cfgSendOnStart" />
+                <label for="cfgSendOnStart" style="margin:0;color:var(--text);">İlk taramada cihaz listesini mail at</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="hint">
+            <strong>Bilgi:</strong> Ana modem (<code>192.168.0.1</code>) ve salon router (<code>192.168.0.14</code>) aynı alt ağda (<code>192.168.0.0/24</code>) çalıştığı için her iki Wi-Fi'a bağlanan cihazlar tek listede otomatik olarak yakalanır. Bu bilgisayarın GB/MB kullanımı gerçek zamanlı ölçülür; ağdaki diğer telefon/TV'lerin kişisel GB kullanımı ise yalnızca modem/router arayüzünden görülebilir.
+          </div>
+
+          <div style="padding: 0 20px 20px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="submit" class="primary">Ayarları Kaydet</button>
+            <button type="button" class="warning" onclick="testNewDeviceFlow()">Yeni Cihaz Simülasyonu (! Bildirim + 2x Mail)</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <!-- Session History Modal -->
+  <div class="modal-backdrop" id="sessionModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="sessionModalTitle">Bağlantı Saat Geçmişi</div>
+        <button class="small" onclick="closeModal('sessionModal')">Kapat</button>
+      </div>
+      <div id="sessionModalBody">Yükleniyor...</div>
+    </div>
+  </div>
+
+  <!-- Edit Device Modal -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Cihaz Bilgilerini Düzenle</div>
+        <button class="small" onclick="closeModal('editModal')">Kapat</button>
+      </div>
+      <form onsubmit="submitEditDevice(event)" style="display:flex;flex-direction:column;gap:12px;">
+        <input type="hidden" id="editMac" />
+        <div class="field">
+          <label>Özel Cihaz Adı</label>
+          <input type="text" id="editName" placeholder="Örn: Kendi Telefonum, Salon TV" />
+        </div>
+        <div class="field">
+          <label>Bluetooth Adı (Listeden seçin veya yazın)</label>
+          <input type="text" id="editBt" list="btSuggestions" placeholder="Örn: soundcore Q30 / Telefon BT Adı" />
+          <datalist id="btSuggestions"></datalist>
+        </div>
+        <div class="field">
+          <label>Bağlı Olduğu Wi-Fi Cihazı</label>
+          <select id="editAp">
+            <option value="Ortak Ağ (Ana Modem / Router)">Ortak Ağ (Ana Modem / Router)</option>
+            <option value="TURKSAT-KABLONET-1ICW-5G (Ana Modem)">TURKSAT-KABLONET-1ICW-5G (Ana Modem)</option>
+            <option value="Yılmaz ailesi salon_5G (Salon Router)">Yılmaz ailesi salon_5G (Salon Router)</option>
+          </select>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+          <button type="button" onclick="closeModal('editModal')">İptal</button>
+          <button type="submit" class="primary">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const AGENT_STORAGE_KEY = "ag_izleyici_agent_url";
+    const DEFAULT_AGENT_URL = "http://127.0.0.1:5050";
+
+    let settingsLoaded = false;
+    let latestBtDevices = [];
+
+    function normalizeAgentUrl(raw) {
+      let u = String(raw || "").trim();
+      if (!u) return DEFAULT_AGENT_URL;
+      if (!/^https?:\/\//i.test(u)) u = "http://" + u;
+      return u.replace(/\/+$/, "");
+    }
+
+    function getAgentUrl() {
+      try {
+        return normalizeAgentUrl(localStorage.getItem(AGENT_STORAGE_KEY) || DEFAULT_AGENT_URL);
+      } catch (e) {
+        return DEFAULT_AGENT_URL;
+      }
+    }
+
+    function apiUrl(path) {
+      const base = getAgentUrl();
+      const p = String(path || "").startsWith("/") ? path : "/" + path;
+      return base + p;
+    }
+
+    function setAgentConnectionState(connected) {
+      const pill = document.getElementById("agentStatusPill");
+      const banner = document.getElementById("offlineBanner");
+      const urlEl = document.getElementById("offlineBannerUrl");
+      const base = getAgentUrl();
+      if (urlEl) urlEl.textContent = base;
+      if (connected) {
+        if (pill) {
+          pill.className = "pill online";
+          pill.innerHTML = '<span class="dot"></span>Bağlı';
+        }
+        if (banner) banner.classList.remove("show");
+      } else {
+        if (pill) {
+          pill.className = "pill disconnected";
+          pill.innerHTML = '<span class="dot"></span>Bağlantı Yok';
+        }
+        if (banner) banner.classList.add("show");
+        const sub = document.getElementById("subtitle");
+        if (sub) sub.textContent = `Yerel ajana ulaşılamıyor (${base})`;
+      }
+    }
+
+    function connectAgent() {
+      const input = document.getElementById("agentUrlInput");
+      const normalized = normalizeAgentUrl(input ? input.value : "");
+      if (input) input.value = normalized;
+      try {
+        localStorage.setItem(AGENT_STORAGE_KEY, normalized);
+      } catch (e) {}
+      settingsLoaded = false;
+      showToast("Bağlanılıyor: " + normalized);
+      refreshStatus();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 4500);
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("panel-" + name).classList.add("active");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("show");
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function fmtBytes(bytes) {
+      if (!bytes || bytes <= 0) return null;
+      const gb = bytes / (1024 ** 3);
+      if (gb >= 1) return gb.toFixed(2) + " GB";
+      const mb = bytes / (1024 ** 2);
+      return mb.toFixed(1) + " MB";
+    }
+
+    function fmtDuration(sec) {
+      sec = Number(sec || 0);
+      if (sec < 60) return `${sec} sn`;
+      const mins = Math.floor(sec / 60);
+      const hrs = Math.floor(mins / 60);
+      const rem = mins % 60;
+      return hrs > 0 ? `${hrs} sa ${rem} dk` : `${mins} dk`;
+    }
+
+    function renderApCards(topo) {
+      const grid = document.getElementById("apGrid");
+      const aps = (topo && topo.aps) || [];
+      if (!aps.length) {
+        grid.innerHTML = "";
+        return;
+      }
+      grid.innerHTML = aps.map(ap => {
+        const statusPill = ap.online
+          ? `<span class="pill online"><span class="dot"></span>Çevrimiçi (${ap.latency_ms} ms)</span>`
+          : `<span class="pill offline"><span class="dot"></span>Erişilemiyor</span>`;
+        const hereBadge = ap.is_connected_here
+          ? `<span class="pill pc">Şu An Bağlısınız</span>`
+          : "";
+        return `
+          <div class="ap-card ${ap.is_connected_here ? "connected" : ""}">
+            <div>
+              <div class="ap-title">${esc(ap.name)} ${statusPill} ${hereBadge}</div>
+              <div class="ap-meta">
+                Rol: <strong>${esc(ap.role)}</strong> • IP: <span class="mono">${esc(ap.ip)}</span>
+                ${ap.signal ? ` • Sinyal: <strong>${esc(ap.signal)}</strong>` : ""}
+              </div>
+            </div>
+            <a class="btn-link small" href="http://${esc(ap.ip)}" target="_blank" rel="noopener">Paneli Aç</a>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function getInfraInfo(d, cfg) {
+      const c = cfg || {};
+      const ap = d.ap_source || "";
+      const isMainModem = (!!c.main_modem_ip && d.ip === c.main_modem_ip) || d.ip === "192.168.0.1" || ap.includes("Ana Modem (Kendisi)");
+      const isRouter = !isMainModem && ((!!c.router_ip && d.ip === c.router_ip) || d.ip === "192.168.0.14" || ap.includes("Salon Router (Kendisi)"));
+      const isInfra = isMainModem || isRouter;
+      const rank = isMainModem ? 0 : (isRouter ? 1 : 2);
+      return { isMainModem, isRouter, isInfra, rank };
+    }
+
+    function renderDeviceRows(devices, cfg) {
+      if (!devices || !devices.length) {
+        return `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">Henüz cihaz bulunamadı.</td></tr>`;
+      }
+      const sorted = devices.slice().sort((a, b) => getInfraInfo(a, cfg).rank - getInfraInfo(b, cfg).rank);
+      return sorted.map(d => {
+        const infra = getInfraInfo(d, cfg);
+        const rowClass = infra.isMainModem
+          ? ` class="infra-row infra-modem"`
+          : (infra.isRouter ? ` class="infra-row infra-router"` : "");
+        const infraBadge = infra.isMainModem
+          ? `<span class="pill infra-modem-pill">ANA MODEM</span>`
+          : (infra.isRouter ? `<span class="pill infra-router-pill">ROUTER</span>` : "");
+
+        const badge = d.is_online
+          ? `<span class="pill online"><span class="dot"></span>Aktif</span>`
+          : `<span class="pill offline"><span class="dot"></span>Çevrimdışı</span>`;
+        const pcBadge = d.is_this_pc ? `<span class="pill pc" style="margin-left:5px;">Bu PC</span>` : "";
+        const accessBadge = infra.isInfra
+          ? ""
+          : (d.access_status === "allowed"
+              ? `<span class="pill allowed">İzinli</span>`
+              : (d.access_status === "blocked" ? `<span class="pill blocked">Engelli</span>` : ""));
+        const mainName = d.custom_name || d.detailed_name || d.hostname || "İsimsiz Cihaz";
+        const subName = (d.custom_name && d.detailed_name) ? `<div style="font-size:11.5px;color:var(--muted);">${esc(d.detailed_name)}</div>` : "";
+        const btBadge = d.bluetooth_name ? `<div><span class="pill bt">BT: ${esc(d.bluetooth_name)}</span></div>` : "";
+
+        const sStart = (d.last_session_start || d.first_seen || "");
+        const sStartShort = sStart.length >= 16 ? sStart.slice(11, 16) : sStart;
+        const sEndShort = d.last_session_end ? d.last_session_end.slice(11, 16) : "Devam ediyor";
+        const durText = fmtDuration(d.total_online_sec || d.last_session_sec || 0);
+
+        const totalBytes = (d.bytes_rx || 0) + (d.bytes_tx || 0);
+        const usageHtml = totalBytes > 0
+          ? `<strong>${fmtBytes(totalBytes)}</strong><div style="font-size:11px;color:var(--muted);">↓ ${fmtBytes(d.bytes_rx) || "0 MB"} • ↑ ${fmtBytes(d.bytes_tx) || "0 MB"}</div>`
+          : `<span style="color:var(--muted);font-size:12px;" title="Diğer cihazların trafiği bu bilgisayardan geçmediği için kesin GB yalnızca modem/router panelinden görülebilir.">Modem panelinden</span>`;
+
+        const actionHtml = infra.isInfra
+          ? `
+              <button class="small" onclick="openSessions('${esc(d.mac)}', '${esc(mainName)}')">Saatler</button>
+              <button class="small" onclick='openEdit(${JSON.stringify({mac:d.mac, custom_name:d.custom_name||"", bluetooth_name:d.bluetooth_name||"", ap_source:d.ap_source||""})})'>Adlandır</button>
+              <a class="btn-link small infra-panel" href="http://${esc(d.ip)}" target="_blank" rel="noopener">Panel</a>
+            `
+          : `
+              <button class="small" onclick="openSessions('${esc(d.mac)}', '${esc(mainName)}')">Saatler</button>
+              <button class="small" onclick='openEdit(${JSON.stringify({mac:d.mac, custom_name:d.custom_name||"", bluetooth_name:d.bluetooth_name||"", ap_source:d.ap_source||""})})'>Adlandır</button>
+              ${!d.is_this_pc ? `
+                ${d.access_status !== "allowed" ? `<button class="success" onclick="setAccess('${esc(d.mac)}', 'allowed')">İzin Ver</button>` : ""}
+                ${d.access_status !== "blocked" ? `<button class="danger" onclick="setAccess('${esc(d.mac)}', 'blocked')">Engelle</button>` : `<button class="warning small" onclick="setAccess('${esc(d.mac)}', 'allowed')">Engeli Kaldır</button>`}
+                <button class="small" onclick="deleteDev('${esc(d.mac)}')" title="Kaydı sil">Sil</button>
+              ` : ""}
+            `;
+
+        return `
+          <tr${rowClass}>
+            <td>${badge}</td>
+            <td>
+              <div class="mono" style="font-weight:700;">${esc(d.ip)}</div>
+              <div class="mono" style="color:var(--muted);font-size:11.5px;">${esc(d.mac)}</div>
+            </td>
+            <td>
+              <div><strong>${esc(mainName)}</strong>${infraBadge}${pcBadge}${accessBadge}</div>
+              ${subName}
+              <div style="font-size:11.5px;color:var(--muted);">${esc(d.vendor)}</div>
+              ${btBadge}
+            </td>
+            <td style="font-size:12px;">${esc(d.ap_source || "Ortak Ağ")}</td>
+            <td style="font-size:12px;">
+              <div><strong>${esc(sStartShort)} – ${esc(sEndShort)}</strong></div>
+              <div style="color:var(--muted);">Toplam: ${durText} (${d.session_count || 1} oturum)</div>
+              <div style="color:var(--muted);font-size:11px;">İlk: ${esc(d.first_seen)}</div>
+            </td>
+            <td>${usageHtml}</td>
+            <td style="white-space:nowrap;">${actionHtml}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function openSessions(mac, label) {
+      document.getElementById("sessionModalTitle").textContent = `Bağlantı Saat Geçmişi — ${label} (${mac})`;
+      document.getElementById("sessionModalBody").innerHTML = "Yükleniyor...";
+      document.getElementById("sessionModal").classList.add("show");
+      try {
+        const res = await fetch(apiUrl("/api/sessions?mac=" + encodeURIComponent(mac)));
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (!data.sessions || !data.sessions.length) {
+          document.getElementById("sessionModalBody").innerHTML = "<p style='color:var(--muted);'>Henüz oturum kaydı yok.</p>";
+          return;
+        }
+        document.getElementById("sessionModalBody").innerHTML = `
+          <table>
+            <thead><tr><th>Başlangıç</th><th>Bitiş</th><th>Süre</th><th>IP</th></tr></thead>
+            <tbody>
+              ${data.sessions.map(s => `
+                <tr>
+                  <td>${esc(s.start_time)}</td>
+                  <td>${s.end_time ? esc(s.end_time) : '<span class="green" style="font-weight:700;">Hâlâ bağlı</span>'}</td>
+                  <td>${fmtDuration(s.duration_sec)}</td>
+                  <td class="mono">${esc(s.ip)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      } catch (err) {
+        document.getElementById("sessionModalBody").innerHTML = "<p style='color:#fca5a5;'>Oturum geçmişi alınamadı. Yerel ajan bağlantısını kontrol edin.</p>";
+      }
+    }
+
+    function openEdit(dev) {
+      document.getElementById("editMac").value = dev.mac;
+      document.getElementById("editName").value = dev.custom_name;
+      document.getElementById("editBt").value = dev.bluetooth_name;
+      const sel = document.getElementById("editAp");
+      sel.value = dev.ap_source || "Ortak Ağ (Ana Modem / Router)";
+      if (!sel.value) sel.selectedIndex = 0;
+
+      const dl = document.getElementById("btSuggestions");
+      dl.innerHTML = latestBtDevices.map(b => `<option value="${esc(b.name)}">`).join("");
+      document.getElementById("editModal").classList.add("show");
+    }
+
+    async function submitEditDevice(e) {
+      e.preventDefault();
+      try {
+        const res = await fetch(apiUrl("/api/device/update"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mac: document.getElementById("editMac").value,
+            custom_name: document.getElementById("editName").value,
+            bluetooth_name: document.getElementById("editBt").value,
+            ap_source: document.getElementById("editAp").value,
+          })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        closeModal("editModal");
+        showToast("Cihaz bilgileri güncellendi.");
+        refreshStatus();
+      } catch (err) {
+        showToast("Yerel ajana ulaşılamadı. Değişiklik kaydedilemedi.");
+      }
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch(apiUrl("/api/status"));
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        setAgentConnectionState(true);
+
+        renderApCards(data.scanner.wifi_topology);
+        latestBtDevices = data.scanner.bluetooth_devices || [];
+
+        document.getElementById("statOnline").textContent = data.counts.online;
+        document.getElementById("statTotal").textContent = data.counts.total;
+        document.getElementById("statOffline").textContent = `Çevrimdışı: ${data.counts.offline}`;
+        document.getElementById("statBtCount").textContent = latestBtDevices.length;
+        document.getElementById("statLastScan").textContent = data.scanner.last_scan
+          ? `Son tarama: ${data.scanner.last_scan.slice(11)}`
+          : "İlk tarama yapılıyor...";
+        document.getElementById("subtitle").textContent = data.scanner.scanning
+          ? "Ağ şu an taranıyor..."
+          : `Alt Ağ: ${data.scanner.subnet || "-"} • Her ${data.config.scan_interval_sec} sn'de bir otomatik kontrol`;
+
+        // This PC GB stat
+        const thisPc = data.all_devices.find(d => d.is_this_pc);
+        if (thisPc) {
+          const tot = (thisPc.bytes_rx || 0) + (thisPc.bytes_tx || 0);
+          document.getElementById("statPcGb").textContent = fmtBytes(tot) || "0 MB";
+          document.getElementById("statPcDetail").textContent = `↓ ${fmtBytes(thisPc.bytes_rx) || "0 MB"} • ↑ ${fmtBytes(thisPc.bytes_tx) || "0 MB"}`;
+        }
+
+        const mailOk = data.config.has_password;
+        const mailEl = document.getElementById("statMailStatus");
+        mailEl.textContent = mailOk ? "Hazır (2x Uyarı)" : "Şifre Gerekli";
+        mailEl.className = "stat-val " + (mailOk ? "green" : "amber");
+        mailEl.style.fontSize = "17px";
+        document.getElementById("statRecipient").textContent = data.config.recipient_email || "Alıcı yok";
+
+        const banner = document.getElementById("alertBanner");
+        if (data.scanner.latest_new_alert) {
+          const a = data.scanner.latest_new_alert;
+          document.getElementById("alertText").textContent =
+            `IP: ${a.ip} • MAC: ${a.mac} • ${a.detailed_name || a.hostname || a.vendor} (${a.first_seen})`;
+          banner.classList.add("show");
+        } else {
+          banner.classList.remove("show");
+        }
+
+        document.getElementById("tbodyOnline").innerHTML = renderDeviceRows(data.online_devices, data.config);
+        document.getElementById("tbodyAll").innerHTML = renderDeviceRows(data.all_devices, data.config);
+
+        const blockedList = data.blocked_devices || [];
+        document.getElementById("tabBlocked").textContent = `Engellenen Cihazlar (${blockedList.length})`;
+        document.getElementById("tbodyBlocked").innerHTML = blockedList.length
+          ? blockedList.map(d => {
+              const name = d.custom_name || d.detailed_name || d.hostname || "İsimsiz Cihaz";
+              const st = d.is_online
+                ? `<span class="pill online"><span class="dot"></span>Hâlâ Ağda!</span>`
+                : `<span class="pill offline"><span class="dot"></span>Çevrimdışı</span>`;
+              return `
+                <tr>
+                  <td>${st}</td>
+                  <td>
+                    <div class="mono" style="font-weight:700;">${esc(d.ip)}</div>
+                    <div class="mono" style="color:var(--muted);font-size:11.5px;">${esc(d.mac)}</div>
+                  </td>
+                  <td>
+                    <strong>${esc(name)}</strong>
+                    <div style="font-size:11.5px;color:var(--muted);">${esc(d.vendor)}</div>
+                  </td>
+                  <td style="font-size:12px;color:var(--muted);">${esc(d.blocked_at || "-")}</td>
+                  <td style="white-space:nowrap;">
+                    <button class="small" onclick="copyText('${esc(d.mac)}')">MAC Kopyala</button>
+                    <button class="success" onclick="setAccess('${esc(d.mac)}', 'allowed')">Engeli Kaldır / İzin Ver</button>
+                  </td>
+                </tr>
+              `;
+            }).join("")
+          : `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">Engellenmiş cihaz yok.</td></tr>`;
+
+        document.getElementById("tbodyBt").innerHTML = latestBtDevices.length
+          ? latestBtDevices.map(b => `
+              <tr>
+                <td><strong>${esc(b.name)}</strong></td>
+                <td class="mono">${esc(b.bt_mac)}</td>
+                <td><span class="pill ${b.status === 'OK' ? 'online' : 'offline'}">${esc(b.status)}</span></td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:20px;">Eşli Bluetooth cihazı bulunamadı.</td></tr>`;
+
+        const evEl = document.getElementById("eventList");
+        evEl.innerHTML = data.events.length
+          ? data.events.map(e => `
+              <div class="event-item ${esc(e.event_type)}">
+                <div>${esc(e.message)}</div>
+                <div class="event-time">${esc(e.timestamp)}</div>
+              </div>
+            `).join("")
+          : `<div style="color:var(--muted);text-align:center;padding:20px;">Henüz olay kaydı yok.</div>`;
+
+        if (!settingsLoaded) {
+          document.getElementById("cfgRecipient").value = data.config.recipient_email || "";
+          document.getElementById("cfgSmtpUser").value = data.config.smtp_user || "";
+          document.getElementById("cfgSmtpHost").value = data.config.smtp_host || "smtp.gmail.com";
+          document.getElementById("cfgSmtpPort").value = data.config.smtp_port || 587;
+          document.getElementById("cfgInterval").value = data.config.scan_interval_sec || 20;
+          document.getElementById("cfgModemIp").value = data.config.main_modem_ip || "192.168.0.1";
+          document.getElementById("cfgModemName").value = data.config.main_modem_name || "";
+          document.getElementById("cfgRouterIp").value = data.config.router_ip || "192.168.0.14";
+          document.getElementById("cfgRouterName").value = data.config.router_name || "";
+          document.getElementById("cfgNotifySound").checked = !!data.config.notify_sound;
+          document.getElementById("cfgSendOnStart").checked = !!data.config.send_report_on_start;
+          settingsLoaded = true;
+        }
+      } catch (err) {
+        setAgentConnectionState(false);
+      }
+    }
+
+    async function triggerScan() {
+      const btn = document.getElementById("btnScan");
+      btn.disabled = true;
+      try {
+        const res = await fetch(apiUrl("/api/scan"), { method: "POST" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        showToast("Ağ ve Bluetooth taraması başlatıldı...");
+        setTimeout(() => { btn.disabled = false; refreshStatus(); }, 2500);
+      } catch (err) {
+        btn.disabled = false;
+        setAgentConnectionState(false);
+        showToast("Yerel ajana ulaşılamadı. Baslat.bat çalışıyor mu kontrol edin.");
+      }
+    }
+
+    async function sendReport() {
+      const btn = document.getElementById("btnReport");
+      btn.disabled = true;
+      showToast("Detaylı cihaz raporu e-posta ile gönderiliyor...");
+      try {
+        const res = await fetch(apiUrl("/api/send-report"), { method: "POST" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        showToast(data.message || (data.ok ? "Gönderildi!" : "Hata oluştu."));
+        refreshStatus();
+      } catch (err) {
+        setAgentConnectionState(false);
+        showToast("Yerel ajana ulaşılamadı. Rapor gönderilemedi.");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function testNotification() {
+      try {
+        const res = await fetch(apiUrl("/api/test-notification"), { method: "POST" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        showToast(data.message);
+      } catch (err) {
+        setAgentConnectionState(false);
+        showToast("Yerel ajana ulaşılamadı.");
+      }
+    }
+
+    async function testNewDeviceFlow() {
+      showToast("Yeni cihaz simülasyonu çalışıyor (! bildirim + 2x e-posta)...");
+      try {
+        const res = await fetch(apiUrl("/api/test-new-device"), { method: "POST" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        showToast(data.message);
+        refreshStatus();
+      } catch (err) {
+        setAgentConnectionState(false);
+        showToast("Yerel ajana ulaşılamadı.");
+      }
+    }
+
+    async function setAccess(mac, status) {
+      try {
+        const res = await fetch(apiUrl("/api/device/access"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mac, status })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (data.ok) {
+          if (status === "blocked") {
+            showToast("Cihaz engellenenler listesine eklendi! Kesin Wi-Fi kesintisi için MAC adresini modem/router paneline yapıştırabilirsiniz.");
+          } else {
+            showToast("Cihaza izin verildi (güvenilir).");
+          }
+          refreshStatus();
+        }
+      } catch (err) {
+        setAgentConnectionState(false);
+        showToast("Yerel ajana ulaşılamadı.");
+      }
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(() => showToast(`Kopyalandı: ${text}`));
+    }
+
+    async function deleteDev(mac) {
+      if (!confirm(`${mac} kaydı silinsin mi? Bu cihaz tekrar bağlanırsa 'YENİ CİHAZ' uyarısı verir.`)) return;
+      try {
+        const res = await fetch(apiUrl("/api/device/delete"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mac })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        showToast("Cihaz kaydı silindi.");
+        refreshStatus();
+      } catch (err) {
+        setAgentConnectionState(false);
+        showToast("Yerel ajana ulaşılamadı.");
+      }
+    }
+
+    async function dismissAlert() {
+      try {
+        await fetch(apiUrl("/api/dismiss-alert"), { method: "POST" });
+        refreshStatus();
+      } catch (err) {
+        setAgentConnectionState(false);
+      }
+    }
+
+    async function saveSettings(e) {
+      e.preventDefault();
+      const payload = {
+        recipient_email: document.getElementById("cfgRecipient").value,
+        smtp_user: document.getElementById("cfgSmtpUser").value,
+        smtp_password: document.getElementById("cfgSmtpPass").value,
+        smtp_host: document.getElementById("cfgSmtpHost").value,
+        smtp_port: Number(document.getElementById("cfgSmtpPort").value),
+        scan_interval_sec: Number(document.getElementById("cfgInterval").value),
+        main_modem_ip: document.getElementById("cfgModemIp").value,
+        main_modem_name: document.getElementById("cfgModemName").value,
+        router_ip: document.getElementById("cfgRouterIp").value,
+        router_name: document.getElementById("cfgRouterName").value,
+        notify_sound: document.getElementById("cfgNotifySound").checked,
+        send_report_on_start: document.getElementById("cfgSendOnStart").checked,
+      };
+      try {
+        const res = await fetch(apiUrl("/api/settings"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (data.ok) {
+          document.getElementById("cfgSmtpPass").value = "";
+          showToast("Ayarlar kaydedildi!");
+          refreshStatus();
+        }
+      } catch (err) {
+        setAgentConnectionState(false);
+        showToast("Yerel ajana ulaşılamadı. Ayarlar kaydedilemedi.");
+      }
+    }
+
+    // Initialize input with stored or default agent URL
+    (function initAgentBar() {
+      const input = document.getElementById("agentUrlInput");
+      if (input) input.value = getAgentUrl();
+    })();
+
+    refreshStatus();
+    setInterval(refreshStatus, 3500);
+  </script>
+</body>
+</html>

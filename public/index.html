@@ -63,10 +63,10 @@
         <span class="portal-dock-icon" aria-hidden="true">⏱️</span>
         <span class="portal-dock-label">Sayaç</span>
       </button>
-      <button type="button" class="portal-dock-btn portal-dock-btn--netwatch" data-tool="netwatch" title="Ağ İzleyici — Cihaz Tespit & Kontrol" onclick="window.PortalTools && window.PortalTools.open('netwatch')">
+      <a href="/ag-izleyici/" target="_blank" rel="noopener" class="portal-dock-btn portal-dock-btn--netwatch" data-tool="netwatch" title="Ağ İzleyici — Ayrı Sekmede Aç">
         <span class="portal-dock-icon" aria-hidden="true">📡</span>
         <span class="portal-dock-label">Ağ İzle</span>
-      </button>
+      </a>
     </nav>
 
     <div id="portal-shell" class="portal-shell">
@@ -270,14 +270,15 @@
             </p>
           </div>
           <div class="portal-card-actions">
-            <button
+            <a
               id="portal-i18n-netwatch-web-btn"
               class="portal-cta-btn portal-cta-btn--netwatch"
-              type="button"
-              onclick="window.PortalTools && window.PortalTools.open('netwatch')"
+              href="/ag-izleyici/"
+              target="_blank"
+              rel="noopener"
             >
               🌐 Ağ İzleyici Web Girişi
-            </button>
+            </a>
             <a
               id="portal-i18n-netwatch-apk-btn"
               class="portal-cta-btn portal-cta-btn--apk"
@@ -304,9 +305,9 @@
         <a href="/kitabim/" class="portal-nav-item">
           <span class="portal-nav-icon">📚</span><span id="portal-nav-book">Kitap</span>
         </a>
-        <button type="button" class="portal-nav-item portal-nav-item--netwatch" onclick="window.PortalTools && window.PortalTools.open('netwatch');">
+        <a href="/ag-izleyici/" target="_blank" rel="noopener" class="portal-nav-item portal-nav-item--netwatch">
           <span class="portal-nav-icon">📡</span><span id="portal-nav-netwatch">Ağ İzle</span>
-        </button>
+        </a>
       </div>
     </div>
   </div>

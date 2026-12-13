@@ -1,0 +1,10 @@
+{
+  "name": "Ağ İzleyici",
+  "short_name": "Ağ İzleyici",
+  "description": "Ana modem ve router cihaz takibi, yeni cihaz uyarıları ve cihaz engelleme paneli",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f1117",
+  "theme_color": "#2563eb",
+  "lang": "tr"
+}
