@@ -69,15 +69,67 @@
 
     safeSet(TOKEN_KEY, currentToken);
     safeSet(UNIFIED_USER_KEY, JSON.stringify(currentUser));
-    safeSet(KITABIM_USER_KEY, JSON.stringify({
+
+    var existingKitabim = null;
+    try {
+      var rawKb = safeGet(KITABIM_USER_KEY);
+      if (rawKb) {
+        var parsedKb = JSON.parse(rawKb);
+        if (parsedKb && typeof parsedKb === 'object' &&
+            (String(parsedKb.id || '') === String(currentUser.id) ||
+             (parsedKb.username && parsedKb.username === currentUser.username))) {
+          existingKitabim = parsedKb;
+        }
+      }
+    } catch (_) {}
+
+    var nowIso = new Date().toISOString();
+    var resolvedFullName = String(
+      currentUser.full_name || currentUser.display_name || currentUser.username || currentUser.email || 'Üye'
+    ).trim() || 'Üye';
+    var resolvedUsername = String(
+      currentUser.username || currentUser.display_name || 'uye'
+    ).trim() || 'uye';
+
+    var kitabimProfile = Object.assign({
+      birthDate: '2000-01-01',
+      gender: currentUser.gender || 'Belirtmek istemiyorum',
+      ageGroup: '18+',
+      adult18Unlocked: false,
+      allowTurkishSlang: false,
+      allowForeignGenres: false,
+      enableForeignContent: false,
+      favoriteGenres: ['Roman - Aşk', 'Roman - Fantastik', 'Teknoloji ve Yazılım'],
+      booksPerMonth: '2-4 kitap',
+      musicGenres: ['Türkçe Pop'],
+      bedtime: '23:30',
+      freeTimeStart: '19:00',
+      freeTimeEnd: '22:30',
+      preferredMode: 'ikisi',
+      registeredAt: currentUser.created_at || nowIso,
+      emailSentStatus: 'sent',
+      emailLastAttemptAt: nowIso
+    }, existingKitabim || {}, {
       id: String(currentUser.id),
-      username: currentUser.username || '',
-      name: currentUser.display_name || currentUser.username || currentUser.email || '',
-      displayName: currentUser.display_name || currentUser.username || currentUser.email || '',
-      email: currentUser.email || '',
-      avatarUrl: currentUser.avatar_url || '',
+      username: resolvedUsername,
+      fullName: (existingKitabim && typeof existingKitabim.fullName === 'string' && existingKitabim.fullName.trim())
+        ? existingKitabim.fullName.trim()
+        : resolvedFullName,
+      name: resolvedFullName,
+      displayName: resolvedFullName,
+      email: currentUser.email || (existingKitabim && existingKitabim.email) || '',
+      avatarUrl: currentUser.avatar_url || (existingKitabim && existingKitabim.avatarUrl) || '',
       syncedFrom: 'muzikcanli_sso'
-    }));
+    });
+    if (!Array.isArray(kitabimProfile.favoriteGenres) || kitabimProfile.favoriteGenres.length === 0) {
+      kitabimProfile.favoriteGenres = ['Roman - Aşk', 'Roman - Fantastik', 'Teknoloji ve Yazılım'];
+    }
+    if (!Array.isArray(kitabimProfile.musicGenres)) {
+      kitabimProfile.musicGenres = ['Türkçe Pop'];
+    }
+
+    safeSet('kitabim_burada_db_reset_admin_only_v1', 'done');
+    safeSet(KITABIM_USER_KEY, JSON.stringify(kitabimProfile));
 
     notifyChange();
   }

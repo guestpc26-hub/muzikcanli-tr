@@ -397,6 +397,9 @@ $('login-form').onsubmit = async (e) => {
   token = data.token;
   currentUser = data.user;
   localStorage.setItem('platform_token', token);
+  if (window.PortalAuth && typeof window.PortalAuth.syncSession === 'function') {
+    window.PortalAuth.syncSession(token, currentUser);
+  }
   connectSocketAndShowLobby();
 };
 
@@ -422,6 +425,9 @@ $('register-form').onsubmit = async (e) => {
   token = data.token;
   currentUser = data.user;
   localStorage.setItem('platform_token', token);
+  if (window.PortalAuth && typeof window.PortalAuth.syncSession === 'function') {
+    window.PortalAuth.syncSession(token, currentUser);
+  }
   connectSocketAndShowLobby();
 };
 
@@ -474,6 +480,9 @@ $('guest-login-btn').onclick = async () => {
   token = data.token;
   currentUser = data.user;
   localStorage.setItem('platform_token', token);
+  if (window.PortalAuth && typeof window.PortalAuth.syncSession === 'function') {
+    window.PortalAuth.syncSession(token, currentUser);
+  }
   connectSocketAndShowLobby();
 };
 
@@ -481,6 +490,9 @@ $('logout-btn').onclick = () => {
   localStorage.removeItem('platform_token');
   token = '';
   currentUser = null;
+  if (window.PortalAuth && typeof window.PortalAuth.logout === 'function') {
+    window.PortalAuth.logout();
+  }
   if (socket) socket.disconnect();
   $('topbar').classList.add('hidden');
   $('lobby-screen').classList.add('hidden');
@@ -488,6 +500,66 @@ $('logout-btn').onclick = () => {
   $('auth-screen').classList.remove('hidden');
   document.body.style.background = '#0f0f0f';
 };
+
+window.returnToPortal = function () {
+  if (socket && currentStream) socket.emit('stream:leave');
+  currentStream = null;
+  isStreamOwner = false;
+  if (ytPlayer && ytPlayer.stopVideo) {
+    try { ytPlayer.stopVideo(); } catch (_) {}
+  }
+  document.body.style.background = '';
+  $('topbar').classList.add('hidden');
+  $('lobby-screen').classList.add('hidden');
+  $('stream-screen').classList.add('hidden');
+  $('auth-screen').classList.add('hidden');
+  const portal = $('welcome-portal');
+  if (portal) portal.style.display = 'flex';
+  window.scrollTo({ top: 0, behavior: 'instant' });
+};
+
+window.enterLivePlatform = async function () {
+  const portal = $('welcome-portal');
+  if (portal) portal.style.display = 'none';
+  token = token || localStorage.getItem('platform_token') || (window.PortalAuth && typeof window.PortalAuth.getToken === 'function' ? window.PortalAuth.getToken() : '') || '';
+  if (token) {
+    if (!currentUser) {
+      try {
+        const res = await fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } });
+        if (res.ok) {
+          const data = await res.json();
+          currentUser = data.user;
+        } else {
+          localStorage.removeItem('platform_token');
+          token = '';
+          currentUser = null;
+        }
+      } catch (_) {}
+    }
+    if (currentUser) {
+      if (socket && socket.connected) {
+        showLobby();
+      } else {
+        connectSocketAndShowLobby();
+      }
+      return;
+    }
+  }
+  $('topbar').classList.add('hidden');
+  $('lobby-screen').classList.add('hidden');
+  $('stream-screen').classList.add('hidden');
+  $('auth-screen').classList.remove('hidden');
+};
+
+window.addEventListener('portal-auth-changed', (e) => {
+  const detail = e && e.detail ? e.detail : {};
+  token = detail.token || '';
+  currentUser = detail.user || null;
+  if (!currentUser && socket) {
+    try { socket.disconnect(); } catch (_) {}
+    socket = null;
+  }
+});
 
 // ==================== SOCKET & LOBBY ====================
 function showLobby() {
@@ -3229,16 +3301,21 @@ if ($('sup-email-form')) {
   };
 }
 
-// Otomatik oturum kontrolü
+// Otomatik oturum kontrolü — Portal ana ekranında kalır, oturumu arka planda doğrular
 (async () => {
   if (!token) return;
-  const res = await fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } });
-  if (res.ok) {
-    const data = await res.json();
-    currentUser = data.user;
-    connectSocketAndShowLobby();
-  } else {
-    localStorage.removeItem('platform_token');
-    token = '';
-  }
+  try {
+    const res = await fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } });
+    if (res.ok) {
+      const data = await res.json();
+      currentUser = data.user;
+      if (window.PortalAuth && typeof window.PortalAuth.syncSession === 'function') {
+        window.PortalAuth.syncSession(token, currentUser);
+      }
+    } else {
+      localStorage.removeItem('platform_token');
+      token = '';
+      currentUser = null;
+    }
+  } catch (_) {}
 })();

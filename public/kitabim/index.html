@@ -4,10 +4,120 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Kitabım Burada</title>
+    <style>
+      #portal-home-btn {
+        position: fixed;
+        top: 10px;
+        left: 12px;
+        z-index: 99999;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 14px;
+        border-radius: 9999px;
+        background: rgba(15, 23, 42, 0.78);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #f8fafc;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.2;
+        text-decoration: none;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+        transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+      }
+      #portal-home-btn:hover {
+        background: rgba(30, 41, 59, 0.94);
+        border-color: rgba(255, 255, 255, 0.36);
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      }
+      #portal-home-btn:active {
+        transform: translateY(0);
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var KEY = 'kitabim_burada_user_v1';
+          var RESET_KEY = 'kitabim_burada_db_reset_admin_only_v1';
+          var raw = localStorage.getItem(KEY);
+          var parsed = null;
+          if (raw) {
+            try { parsed = JSON.parse(raw); } catch (_) { parsed = null; }
+          }
+          if (!parsed && localStorage.getItem('platform_token')) {
+            var uRaw = localStorage.getItem('unified_user_v1');
+            if (uRaw) {
+              try {
+                var u = JSON.parse(uRaw);
+                if (u && typeof u === 'object' && (u.id || u.username || u.email)) {
+                  parsed = {
+                    id: String(u.id || ''),
+                    username: u.username || '',
+                    fullName: u.full_name || u.display_name || u.username || u.email || 'Üye',
+                    name: u.display_name || u.username || u.email || 'Üye',
+                    displayName: u.display_name || u.username || u.email || 'Üye',
+                    email: u.email || '',
+                    gender: u.gender || 'Belirtmek istemiyorum',
+                    avatarUrl: u.avatar_url || '',
+                    registeredAt: u.created_at || new Date().toISOString(),
+                    syncedFrom: 'muzikcanli_sso'
+                  };
+                }
+              } catch (_) {}
+            }
+          }
+          if (parsed && typeof parsed === 'object') {
+            var nowIso = new Date().toISOString();
+            var fullName = String(
+              parsed.fullName || parsed.displayName || parsed.name || parsed.username || parsed.email || 'Üye'
+            ).trim() || 'Üye';
+            var username = String(parsed.username || parsed.displayName || parsed.name || 'uye').trim() || 'uye';
+            var normalized = Object.assign({
+              birthDate: '2000-01-01',
+              gender: 'Belirtmek istemiyorum',
+              ageGroup: '18+',
+              adult18Unlocked: false,
+              allowTurkishSlang: false,
+              allowForeignGenres: false,
+              enableForeignContent: false,
+              favoriteGenres: ['Roman - Aşk', 'Roman - Fantastik', 'Teknoloji ve Yazılım'],
+              booksPerMonth: '2-4 kitap',
+              musicGenres: ['Türkçe Pop'],
+              bedtime: '23:30',
+              freeTimeStart: '19:00',
+              freeTimeEnd: '22:30',
+              preferredMode: 'ikisi',
+              registeredAt: nowIso,
+              emailSentStatus: 'sent',
+              emailLastAttemptAt: nowIso
+            }, parsed, {
+              fullName: fullName,
+              username: username,
+              email: typeof parsed.email === 'string' ? parsed.email : ''
+            });
+            if (!Array.isArray(normalized.favoriteGenres) || normalized.favoriteGenres.length === 0) {
+              normalized.favoriteGenres = ['Roman - Aşk', 'Roman - Fantastik', 'Teknoloji ve Yazılım'];
+            }
+            if (!Array.isArray(normalized.musicGenres)) {
+              normalized.musicGenres = ['Türkçe Pop'];
+            }
+            localStorage.setItem(RESET_KEY, 'done');
+            localStorage.setItem(KEY, JSON.stringify(normalized));
+          } else if (raw) {
+            localStorage.removeItem(KEY);
+          }
+        } catch (_) {}
+      })();
+    </script>
     <script type="module" crossorigin src="./assets/index-CUcmowrJ.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-DcMKpX0l.css">
   </head>
   <body class="bg-slate-950 text-slate-100 antialiased selection:bg-amber-500/30 selection:text-amber-100">
+    <a id="portal-home-btn" href="/?portal=1" title="Ana Ekrana Dön">🏠 Ana Ekrana Dön</a>
     <div id="root"></div>
   </body>
 </html>

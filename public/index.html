@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MüzikCanlı TR — Bağış & Tam Versiyon Şarkı Yayın Platformu</title>
-  <link rel="stylesheet" href="style.css?v=15" />
+  <link rel="stylesheet" href="style.css?v=16" />
   <link rel="stylesheet" href="/portal-tools.css" />
   <link rel="stylesheet" href="/portal-customizer.css" />
   <link rel="stylesheet" href="/portal-auth.css" />
@@ -23,6 +23,9 @@
   <!-- ÜST NAVİGASYON (YouTube Tarzı) -->
   <header id="topbar" class="topbar hidden">
     <div class="tb-left" style="margin-left:48px;">
+      <button id="return-portal-btn" type="button" class="home-return-btn" title="Ana Ekrana Dön" onclick="window.returnToPortal && window.returnToPortal()">
+        🏠 Ana Ekrana Dön
+      </button>
       <button id="go-lobby-btn" class="logo-btn" title="Lobiye Dön">
         <span class="yt-badge">▶</span>
         <span class="logo-text">MüzikCanlı<sup>TR</sup></span>
@@ -248,7 +251,7 @@
               id="portal-i18n-live-btn"
               class="portal-cta-btn portal-cta-btn--live"
               type="button"
-              onclick="document.getElementById('welcome-portal').style.display='none'; document.getElementById('auth-screen').classList.remove('hidden');"
+              onclick="window.enterLivePlatform ? window.enterLivePlatform() : (document.getElementById('welcome-portal').style.display='none', document.getElementById('auth-screen').classList.remove('hidden'));"
             >
               🌐 Canlı Yayın Web Girişi
             </button>
@@ -335,7 +338,7 @@
         <button type="button" class="portal-nav-item" onclick="window.scrollTo({top:0,behavior:'smooth'});">
           <span class="portal-nav-icon">🏠</span><span id="portal-nav-portal">Portal</span>
         </button>
-        <button type="button" class="portal-nav-item" onclick="document.getElementById('welcome-portal').style.display='none'; document.getElementById('auth-screen').classList.remove('hidden');">
+        <button type="button" class="portal-nav-item" onclick="window.enterLivePlatform ? window.enterLivePlatform() : (document.getElementById('welcome-portal').style.display='none', document.getElementById('auth-screen').classList.remove('hidden'));">
           <span class="portal-nav-icon">▶</span><span id="portal-nav-live">Canlı</span>
         </button>
         <button type="button" class="portal-nav-item portal-nav-item--clock" onclick="var c=document.getElementById('flip-hour'); if(c) c.scrollIntoView({behavior:'smooth',block:'center'});">
@@ -1137,10 +1140,10 @@
       <div style="margin-bottom:10px;text-align:left;">
         <button
           type="button"
-          onclick="document.getElementById('auth-screen').classList.add('hidden'); document.getElementById('welcome-portal').style.display='flex';"
-          style="background:transparent;border:1px solid rgba(255,255,255,0.18);color:#cbd5e1;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;"
+          class="home-return-btn"
+          onclick="window.returnToPortal ? window.returnToPortal() : (document.getElementById('auth-screen').classList.add('hidden'), document.getElementById('welcome-portal').style.display='flex');"
         >
-          ← Hoşgeldiniz Ekranına Dön
+          🏠 Ana Ekrana Dön
         </button>
       </div>
       <div class="auth-logo"><span class="yt-badge">▶</span> MüzikCanlı<sup>TR</sup></div>
