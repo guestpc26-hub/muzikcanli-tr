@@ -334,20 +334,38 @@
           setModalMessage('Google oturum servisi yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.', 'error');
         } else {
           setModalMessage(
-            'Canlı Google OAuth girişini etkinleştirmek için Render Environment Variables bölümüne GOOGLE_CLIENT_ID değişkenini ekleyin. Şimdilik e-posta/kullanıcı adı ile giriş veya kayıt olabilirsiniz.',
+            'Google ile giriş henüz aktif değil; yukarıdan e-posta ve şifrenizle saniyeler içinde kayıt olup giriş yapabilirsiniz.',
             'info'
           );
+          const emailInput = modalEl && modalEl.querySelector(
+            activeTab === 'register' ? '#pa-reg-email' : '#pa-login-identifier'
+          );
+          if (emailInput) emailInput.focus();
         }
       });
     }
   }
 
   /* ==================== MODAL UI ==================== */
-  function setModalMessage(text, type) {
+  function setModalMessage(text, type, action) {
     if (!modalEl) return;
     const el = modalEl.querySelector('#pa-modal-msg');
     if (!el) return;
-    el.textContent = text || '';
+    el.innerHTML = '';
+    if (text) {
+      const textSpan = document.createElement('span');
+      textSpan.className = 'pa-msg-text';
+      textSpan.textContent = text;
+      el.appendChild(textSpan);
+    }
+    if (action && action.label && typeof action.onClick === 'function') {
+      const actionBtn = document.createElement('button');
+      actionBtn.type = 'button';
+      actionBtn.className = 'pa-inline-action-btn';
+      actionBtn.textContent = action.label;
+      actionBtn.addEventListener('click', action.onClick);
+      el.appendChild(actionBtn);
+    }
     el.className = 'pa-msg' + (text && type ? ' pa-' + type : '');
   }
 
@@ -392,16 +410,15 @@
             '<input type="text" id="pa-login-identifier" autocomplete="username" placeholder="ornek@mail.com veya kullanici" required />' +
           '</div>' +
           '<div class="pa-field">' +
-            '<label for="pa-login-password">Şifre</label>' +
+            '<div class="pa-field-head">' +
+              '<label for="pa-login-password">Şifre</label>' +
+              '<button type="button" class="pa-forgot-link" id="pa-forgot-btn">Şifremi Unuttum</button>' +
+            '</div>' +
             '<input type="password" id="pa-login-password" autocomplete="current-password" placeholder="••••••••" required />' +
           '</div>' +
           '<button type="submit" class="pa-submit-btn" id="pa-login-submit">Giriş Yap</button>' +
         '</form>' +
         '<form class="pa-form pa-hidden" id="pa-register-form">' +
-          '<div class="pa-field">' +
-            '<label for="pa-reg-username">Kullanıcı Adı</label>' +
-            '<input type="text" id="pa-reg-username" autocomplete="username" minlength="3" maxlength="24" placeholder="En az 3 karakter" required />' +
-          '</div>' +
           '<div class="pa-field">' +
             '<label for="pa-reg-email">E-posta Adresi</label>' +
             '<input type="email" id="pa-reg-email" autocomplete="email" placeholder="adiniz@ornek.com" required />' +
@@ -409,6 +426,10 @@
           '<div class="pa-field">' +
             '<label for="pa-reg-password">Şifre</label>' +
             '<input type="password" id="pa-reg-password" autocomplete="new-password" minlength="4" placeholder="En az 4 karakter" required />' +
+          '</div>' +
+          '<div class="pa-field">' +
+            '<label for="pa-reg-username">Kullanıcı Adı <span class="pa-optional">(isteğe bağlı)</span></label>' +
+            '<input type="text" id="pa-reg-username" autocomplete="username" maxlength="24" placeholder="İsteğe bağlı (boş bırakılırsa e-postadan oluşturulur)" />' +
           '</div>' +
           '<button type="submit" class="pa-submit-btn" id="pa-reg-submit">Kayıt Ol ve Giriş Yap</button>' +
         '</form>' +
@@ -426,6 +447,42 @@
     });
     modalEl.querySelector('#pa-tab-login').addEventListener('click', function () { setTab('login'); });
     modalEl.querySelector('#pa-tab-register').addEventListener('click', function () { setTab('register'); });
+
+    modalEl.querySelector('#pa-forgot-btn').addEventListener('click', function () {
+      const forgotBtn = modalEl.querySelector('#pa-forgot-btn');
+      const identifierInput = modalEl.querySelector('#pa-login-identifier');
+      const identifier = (identifierInput && identifierInput.value || '').trim();
+      if (!identifier) {
+        setModalMessage('Şifre sıfırlama için önce yukarıya kayıtlı e-posta adresinizi veya kullanıcı adınızı girin.', 'info');
+        if (identifierInput) identifierInput.focus();
+        return;
+      }
+      forgotBtn.disabled = true;
+      setModalMessage('Şifre sıfırlama talebi gönderiliyor...', 'info');
+      fetch('/api/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: identifier })
+      })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (data) {
+            return { ok: r.ok, data: data };
+          });
+        })
+        .then(function (res) {
+          if (!res.ok) {
+            setModalMessage((res.data && res.data.error) || 'Şifre sıfırlama başarısız oldu.', 'error');
+            return;
+          }
+          setModalMessage((res.data && res.data.message) || 'Yeni şifreniz e-posta adresinize gönderildi.', 'success');
+        })
+        .catch(function () {
+          setModalMessage('Sunucuya bağlanılamadı. Lütfen tekrar deneyin.', 'error');
+        })
+        .finally(function () {
+          forgotBtn.disabled = false;
+        });
+    });
 
     modalEl.querySelector('#pa-login-form').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -445,12 +502,31 @@
       })
         .then(function (r) {
           return r.json().catch(function () { return {}; }).then(function (data) {
-            return { ok: r.ok, data: data };
+            return { ok: r.ok, status: r.status, data: data };
           });
         })
         .then(function (res) {
           if (!res.ok || !res.data.token || !res.data.user) {
-            setModalMessage((res.data && res.data.error) || 'Giriş başarısız oldu.', 'error');
+            const errMsg = (res.data && res.data.error) || 'Giriş başarısız oldu.';
+            const isNotFound = res.status === 401 && errMsg.indexOf('Üye kaydı bulunamadı') !== -1;
+            const looksLikeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(identifier);
+            if (isNotFound && looksLikeEmail) {
+              setModalMessage(errMsg, 'error', {
+                label: 'Bu e-posta ile hemen kayıt ol →',
+                onClick: function () {
+                  setTab('register');
+                  const regEmail = modalEl.querySelector('#pa-reg-email');
+                  const regPass = modalEl.querySelector('#pa-reg-password');
+                  const regSubmit = modalEl.querySelector('#pa-reg-submit');
+                  if (regEmail) regEmail.value = identifier;
+                  if (regPass) regPass.value = password;
+                  setModalMessage('E-posta ve şifreniz dolduruldu. Hemen kayıt olabilirsiniz.', 'info');
+                  if (regSubmit) regSubmit.focus();
+                }
+              });
+            } else {
+              setModalMessage(errMsg, 'error');
+            }
             return;
           }
           syncSession(res.data.token, res.data.user);
@@ -470,10 +546,6 @@
       const email = (modalEl.querySelector('#pa-reg-email').value || '').trim();
       const password = modalEl.querySelector('#pa-reg-password').value || '';
       const btn = modalEl.querySelector('#pa-reg-submit');
-      if (username.length < 3) {
-        setModalMessage('Kullanıcı adı en az 3 karakter olmalıdır.', 'error');
-        return;
-      }
       if (!email) {
         setModalMessage('Lütfen geçerli bir e-posta adresi girin.', 'error');
         return;
@@ -522,7 +594,7 @@
     modalEl.classList.add('pa-open');
     renderGoogleSection();
     setTimeout(function () {
-      const focusEl = modalEl && modalEl.querySelector(activeTab === 'register' ? '#pa-reg-username' : '#pa-login-identifier');
+      const focusEl = modalEl && modalEl.querySelector(activeTab === 'register' ? '#pa-reg-email' : '#pa-login-identifier');
       if (focusEl) focusEl.focus();
     }, 30);
   }

@@ -417,22 +417,57 @@ app.post('/api/netwatch/command', (req, res) => {
 app.post('/api/register', async (req, res) => {
   try {
     const { username, displayName, email, password } = req.body || {};
-    const cleanUser = String(username || '').trim();
-    const cleanDisplay = String(displayName || cleanUser).trim();
+    const rawUser = String(username || '').trim();
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanPass = String(password || '');
 
-    if (cleanUser.length < 3 || cleanUser.length > 24) {
-      return res.status(400).json({ error: 'Kullanıcı adı 3 ile 24 karakter arasında olmalıdır.' });
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (!emailRegex.test(cleanEmail)) {
+      return res.status(400).json({ error: 'Lütfen geçerli bir e-posta adresi girin.' });
     }
-    // Küfür / hakaret ve yasaklı yönetici isimleriyle kayıt engeli
+    if (cleanPass.length < 4) {
+      return res.status(400).json({ error: 'Şifre en az 4 karakter olmalıdır.' });
+    }
+    if (rawUser.length > 24) {
+      return res.status(400).json({ error: 'Kullanıcı adı en fazla 24 karakter olmalıdır.' });
+    }
+
     const reservedAdminNames = ['yonetici', 'yönetici', 'admin', 'kurucu', 'moderator', 'moderatör', 'yayinci', 'yayıncı', 'sistem', 'bot'];
+    const filterOpts = { autoProfanityFilter: true, manualBlockedWords: [] };
+
+    let cleanUser = rawUser;
+    let isAutoUsername = false;
+    if (cleanUser.length < 3) {
+      isAutoUsername = true;
+      let base = cleanEmail
+        .split('@')[0]
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 18);
+      if (base.length < 3) {
+        base = (`uye_${base || crypto.randomBytes(2).toString('hex')}`).slice(0, 18);
+      }
+      if (reservedAdminNames.some((r) => base.toLocaleLowerCase('tr-TR').includes(r))) {
+        base = `uye_${crypto.randomBytes(3).toString('hex')}`;
+      }
+      let candidate = base;
+      while (db.prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?)').get(candidate)) {
+        const suffix = crypto.randomBytes(2).toString('hex');
+        candidate = `${base.slice(0, 19)}_${suffix}`;
+      }
+      cleanUser = candidate;
+    }
+
+    const cleanDisplay = String(displayName || '').trim() || cleanUser;
+
+    // Küfür / hakaret ve yasaklı yönetici isimleriyle kayıt engeli
     const lowUser = cleanUser.toLocaleLowerCase('tr-TR');
     const lowDisp = cleanDisplay.toLocaleLowerCase('tr-TR');
-    if (reservedAdminNames.some((r) => lowUser.includes(r) || lowDisp.includes(r))) {
+    if (!isAutoUsername && reservedAdminNames.some((r) => lowUser.includes(r) || lowDisp.includes(r))) {
       return res.status(400).json({ error: 'Bu kullanıcı adı veya görünen ad yöneticiye özeldir, kullanılamaz.' });
     }
-    const filterOpts = { autoProfanityFilter: true, manualBlockedWords: [] };
     if (
       containsBlockedContent(cleanUser, filterOpts) ||
       containsBlockedContent(cleanDisplay, filterOpts) ||
@@ -440,27 +475,15 @@ app.post('/api/register', async (req, res) => {
     ) {
       return res.status(400).json({ error: 'Kullanıcı adı, görünen ad veya e-posta küfür/uygunsuz ifade içeremez.' });
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-    if (!emailRegex.test(cleanEmail)) {
-      return res.status(400).json({ error: 'Lütfen geçerli bir e-posta adresi girin.' });
-    }
-    // Gerçek e-posta domain (MX) doğrulaması
-    const emailDomain = cleanEmail.split('@')[1];
-    try {
-      const mx = await dns.resolveMx(emailDomain);
-      if (!mx || mx.length === 0) {
-        return res.status(400).json({ error: 'Bu e-posta alan adı geçerli değil. Lütfen gerçek bir e-posta adresi girin.' });
-      }
-    } catch (_) {
-      return res.status(400).json({ error: 'Bu e-posta alan adı bulunamadı. Lütfen gerçek bir e-posta adresi girin.' });
-    }
-    if (cleanPass.length < 4) {
-      return res.status(400).json({ error: 'Şifre en az 4 karakter olmalıdır.' });
-    }
 
-    const exists = db.prepare('SELECT id FROM users WHERE username = ? OR email = ?').get(cleanUser, cleanEmail);
+    const exists = db.prepare(
+      'SELECT id, username, email FROM users WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)'
+    ).get(cleanUser, cleanEmail);
     if (exists) {
-      return res.status(409).json({ error: 'Bu kullanıcı adı veya e-posta zaten kayıtlı.' });
+      if (exists.email && exists.email.toLowerCase() === cleanEmail.toLowerCase()) {
+        return res.status(409).json({ error: 'Bu e-posta adresi zaten kayıtlı. Giriş Yap sekmesinden oturum açabilirsiniz.' });
+      }
+      return res.status(409).json({ error: 'Bu kullanıcı adı zaten kayıtlı. Lütfen başka bir kullanıcı adı seçin.' });
     }
 
     const hash = bcrypt.hashSync(cleanPass, 10);
@@ -489,13 +512,17 @@ app.post('/api/register', async (req, res) => {
 
 app.post('/api/login', (req, res) => {
   try {
-    const { identifier, password } = req.body || {};
-    const cleanId = String(identifier || '').trim();
+    const { identifier, email, username, password } = req.body || {};
+    const cleanId = String(identifier || email || username || '').trim();
     const cleanPass = String(password || '');
 
+    if (!cleanId || !cleanPass) {
+      return res.status(400).json({ error: 'Lütfen e-posta/kullanıcı adı ve şifre girin.' });
+    }
+
     const user = db.prepare(
-      'SELECT * FROM users WHERE username = ? OR email = ?'
-    ).get(cleanId, cleanId.toLowerCase());
+      'SELECT * FROM users WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)'
+    ).get(cleanId, cleanId);
 
     if (!user) return res.status(401).json({ error: 'Üye kaydı bulunamadı. Lütfen önce üye olun.' });
     if (!bcrypt.compareSync(cleanPass, user.password_hash)) {
