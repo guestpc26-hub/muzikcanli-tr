@@ -53,14 +53,14 @@
         </div>
 
         <!-- Flip Clock (Görseldeki Çift Kartlı Canlı Saat) -->
-        <div style="display:flex;align-items:center;justify-content:center;gap:12px;" aria-label="Canlı Saat">
-          <div style="position:relative;width:112px;height:112px;border-radius:18px;background:#111214;border:1px solid #1f2228;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 30px rgba(0,0,0,0.7);overflow:hidden;">
-            <span id="flip-hour" style="font-family:system-ui,-apple-system,sans-serif;font-size:66px;font-weight:800;letter-spacing:-0.03em;color:#d4d4d8;line-height:1;font-variant-numeric:tabular-nums;">00</span>
-            <div style="position:absolute;left:0;right:0;top:50%;height:2px;background:#000000;opacity:0.85;"></div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:14px;" aria-label="Canlı Saat">
+          <div style="position:relative;width:116px;height:116px;border-radius:18px;background:linear-gradient(180deg,#18191d 0%,#121316 49.5%,#0c0d10 50.5%,#131418 100%);border:1px solid #23262e;display:flex;align-items:center;justify-content:center;box-shadow:0 14px 32px rgba(0,0,0,0.75),inset 0 1px 0 rgba(255,255,255,0.06);overflow:hidden;">
+            <span id="flip-hour" style="font-family:system-ui,-apple-system,sans-serif;font-size:68px;font-weight:800;letter-spacing:-0.03em;color:#e4e4e7;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 6px rgba(0,0,0,0.6);">00</span>
+            <div style="position:absolute;left:0;right:0;top:50%;height:2px;background:#000000;opacity:0.9;box-shadow:0 1px 0 rgba(255,255,255,0.05);"></div>
           </div>
-          <div style="position:relative;width:112px;height:112px;border-radius:18px;background:#111214;border:1px solid #1f2228;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 30px rgba(0,0,0,0.7);overflow:hidden;">
-            <span id="flip-minute" style="font-family:system-ui,-apple-system,sans-serif;font-size:66px;font-weight:800;letter-spacing:-0.03em;color:#d4d4d8;line-height:1;font-variant-numeric:tabular-nums;">00</span>
-            <div style="position:absolute;left:0;right:0;top:50%;height:2px;background:#000000;opacity:0.85;"></div>
+          <div style="position:relative;width:116px;height:116px;border-radius:18px;background:linear-gradient(180deg,#18191d 0%,#121316 49.5%,#0c0d10 50.5%,#131418 100%);border:1px solid #23262e;display:flex;align-items:center;justify-content:center;box-shadow:0 14px 32px rgba(0,0,0,0.75),inset 0 1px 0 rgba(255,255,255,0.06);overflow:hidden;">
+            <span id="flip-minute" style="font-family:system-ui,-apple-system,sans-serif;font-size:68px;font-weight:800;letter-spacing:-0.03em;color:#e4e4e7;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 6px rgba(0,0,0,0.6);">00</span>
+            <div style="position:absolute;left:0;right:0;top:50%;height:2px;background:#000000;opacity:0.9;box-shadow:0 1px 0 rgba(255,255,255,0.05);"></div>
           </div>
         </div>
 
@@ -73,8 +73,10 @@
 
       <div style="margin-bottom:20px;">
         <button
+          id="portal-special-days-toggle"
           type="button"
-          onclick="var el=document.getElementById('portal-special-days-panel'); el.style.display = el.style.display === 'none' ? 'grid' : 'none';"
+          aria-expanded="false"
+          onclick="var el=document.getElementById('portal-special-days-panel'); var open = el.style.display === 'none'; el.style.display = open ? 'grid' : 'none'; this.setAttribute('aria-expanded', open ? 'true' : 'false'); this.textContent = open ? '📅 Tüm Özel Günler (22 Özel Gün) ▴' : '📅 Tüm Özel Günler (22 Özel Gün) ▾';"
           style="display:inline-flex;align-items:center;gap:8px;padding:7px 15px;border-radius:999px;background:rgba(227,10,23,0.14);border:1px solid rgba(227,10,23,0.45);color:#fca5a5;font-size:12px;font-weight:800;cursor:pointer;"
         >
           📅 Tüm Özel Günler (22 Özel Gün) ▾
@@ -151,27 +153,34 @@
   <script>
     (function () {
       var TR_FLAG_SVG = '<svg viewBox="0 0 1200 800" width="22" height="15" style="border-radius:3px;display:block;"><rect width="1200" height="800" fill="#E30A17"/><circle cx="425" cy="400" r="200" fill="#fff"/><circle cx="475" cy="400" r="160" fill="#E30A17"/><polygon fill="#fff" points="583.334,400 764.235,458.779 652.431,304.894 652.431,495.106 764.235,341.221"/></svg>';
+      var AZ_FLAG_SVG = '<svg viewBox="0 0 1200 800" width="22" height="15" style="border-radius:3px;display:block;"><rect width="1200" height="267" fill="#00B5E2"/><rect y="267" width="1200" height="266" fill="#EF3340"/><rect y="533" width="1200" height="267" fill="#509E2F"/><circle cx="570" cy="400" r="95" fill="#fff"/><circle cx="595" cy="400" r="78" fill="#EF3340"/><circle cx="675" cy="400" r="34" fill="#fff"/></svg>';
+      var DE_FLAG_SVG = '<svg viewBox="0 0 1200 800" width="22" height="15" style="border-radius:3px;display:block;"><rect width="1200" height="267" fill="#000"/><rect y="267" width="1200" height="266" fill="#DD0000"/><rect y="533" width="1200" height="267" fill="#FFCE00"/></svg>';
+      var GB_FLAG_SVG = '<svg viewBox="0 0 60 40" width="22" height="15" style="border-radius:3px;display:block;"><rect width="60" height="40" fill="#012169"/><path d="M0,0 L60,40 M60,0 L0,40" stroke="#fff" stroke-width="8"/><path d="M0,0 L60,40 M60,0 L0,40" stroke="#C8102E" stroke-width="4"/><path d="M30,0 V40 M0,20 H60" stroke="#fff" stroke-width="12"/><path d="M30,0 V40 M0,20 H60" stroke="#C8102E" stroke-width="7"/></svg>';
+      var US_FLAG_SVG = '<svg viewBox="0 0 60 40" width="22" height="15" style="border-radius:3px;display:block;"><rect width="60" height="40" fill="#B22234"/><path d="M0,5 H60 M0,11 H60 M0,17 H60 M0,23 H60 M0,29 H60 M0,35 H60" stroke="#fff" stroke-width="3"/><rect width="26" height="22" fill="#3C3B6E"/></svg>';
+      var FR_FLAG_SVG = '<svg viewBox="0 0 1200 800" width="22" height="15" style="border-radius:3px;display:block;"><rect width="400" height="800" fill="#002395"/><rect x="400" width="400" height="800" fill="#fff"/><rect x="800" width="400" height="800" fill="#ED2939"/></svg>';
+      var NL_FLAG_SVG = '<svg viewBox="0 0 1200 800" width="22" height="15" style="border-radius:3px;display:block;"><rect width="1200" height="267" fill="#AE1C28"/><rect y="267" width="1200" height="266" fill="#fff"/><rect y="533" width="1200" height="267" fill="#21468B"/></svg>';
+      var JP_FLAG_SVG = '<svg viewBox="0 0 1200 800" width="22" height="15" style="border-radius:3px;display:block;"><rect width="1200" height="800" fill="#fff"/><circle cx="600" cy="400" r="240" fill="#BC002D"/></svg>';
       var COUNTRIES = {
         TR: { name: 'Türkiye', flag: TR_FLAG_SVG },
-        AZ: { name: 'Azerbaycan', flag: '🇦🇿' },
-        DE: { name: 'Almanya', flag: '🇩🇪' },
-        GB: { name: 'Birleşik Krallık', flag: '🇬🇧' },
-        US: { name: 'Amerika Birleşik Devletleri', flag: '🇺🇸' },
-        FR: { name: 'Fransa', flag: '🇫🇷' },
-        NL: { name: 'Hollanda', flag: '🇳🇱' },
-        JP: { name: 'Japonya', flag: '🇯🇵' }
+        AZ: { name: 'Azerbaycan', flag: AZ_FLAG_SVG },
+        DE: { name: 'Almanya', flag: DE_FLAG_SVG },
+        GB: { name: 'Birleşik Krallık', flag: GB_FLAG_SVG },
+        US: { name: 'Amerika Birleşik Devletleri', flag: US_FLAG_SVG },
+        FR: { name: 'Fransa', flag: FR_FLAG_SVG },
+        NL: { name: 'Hollanda', flag: NL_FLAG_SVG },
+        JP: { name: 'Japonya', flag: JP_FLAG_SVG }
       };
       var tz = '';
       try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
       var lang = (navigator.language || 'tr-TR').toUpperCase();
       var code = tz.indexOf('Istanbul') >= 0 || lang.indexOf('TR') >= 0 ? 'TR'
-        : lang.indexOf('AZ') >= 0 ? 'AZ'
-        : lang.indexOf('DE') >= 0 ? 'DE'
-        : lang.indexOf('GB') >= 0 ? 'GB'
-        : lang.indexOf('US') >= 0 ? 'US'
-        : lang.indexOf('FR') >= 0 ? 'FR'
-        : lang.indexOf('NL') >= 0 ? 'NL'
-        : lang.indexOf('JP') >= 0 ? 'JP' : 'TR';
+        : tz.indexOf('Baku') >= 0 || lang.indexOf('AZ') >= 0 ? 'AZ'
+        : tz.indexOf('Berlin') >= 0 || lang.indexOf('DE') >= 0 ? 'DE'
+        : tz.indexOf('London') >= 0 || lang.indexOf('GB') >= 0 ? 'GB'
+        : tz.indexOf('America/') === 0 || lang.indexOf('US') >= 0 ? 'US'
+        : tz.indexOf('Paris') >= 0 || lang.indexOf('FR') >= 0 ? 'FR'
+        : tz.indexOf('Amsterdam') >= 0 || lang.indexOf('NL') >= 0 ? 'NL'
+        : tz.indexOf('Tokyo') >= 0 || lang.indexOf('JP') >= 0 ? 'JP' : 'TR';
       var cInfo = COUNTRIES[code] || COUNTRIES.TR;
       var flagEl = document.getElementById('portal-country-flag');
       var nameEl = document.getElementById('portal-country-name');
@@ -225,10 +234,20 @@
       ];
 
       var today = new Date();
+      var ty = today.getFullYear();
       var tm = today.getMonth() + 1;
       var td = today.getDate();
+      function nthSunday(year, monthIndex, n) {
+        var first = new Date(year, monthIndex, 1).getDay();
+        var offset = (7 - first) % 7;
+        return 1 + offset + (n - 1) * 7;
+      }
+      var mothersDay = nthSunday(ty, 4, 2);
+      var fathersDay = nthSunday(ty, 5, 3);
       var todayMatch = SPECIAL_DAYS.find(function (s) {
         if (s.m === 12 && s.d === 12) return tm === 12 && td >= 12 && td <= 18;
+        if (s.m === 5 && s.d === 10) return tm === 5 && td === mothersDay;
+        if (s.m === 6 && s.d === 21) return tm === 6 && td === fathersDay;
         return s.m === tm && s.d === td;
       });
       var todayBox = document.getElementById('portal-today-special');
@@ -259,6 +278,20 @@
           );
         }).join('');
       }
+
+      window.addEventListener('DOMContentLoaded', function () {
+        var lobby = document.getElementById('lobby-screen');
+        var portal = document.getElementById('welcome-portal');
+        if (lobby && portal && typeof MutationObserver !== 'undefined') {
+          var syncPortal = function () {
+            if (!lobby.classList.contains('hidden')) {
+              portal.style.display = 'none';
+            }
+          };
+          syncPortal();
+          new MutationObserver(syncPortal).observe(lobby, { attributes: true, attributeFilter: ['class'] });
+        }
+      });
     })();
   </script>
 
