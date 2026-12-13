@@ -707,7 +707,9 @@ input:focus { outline: none; border-color: var(--primary); }
 .portal-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 .portal-brand-badge {
@@ -745,22 +747,24 @@ input:focus { outline: none; border-color: var(--primary); }
 .portal-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
+  flex-shrink: 0;
 }
 
 .portal-pill,
 .portal-select {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: clamp(4px, 0.65vh, 7px) 10px;
+  gap: 5px;
+  padding: clamp(4px, 0.6vh, 6px) 8px;
   border-radius: 999px;
   background: #f1f5f9;
   border: 1px solid #e2e8f0;
-  font-size: clamp(11px, 1.35vh, 12px);
+  font-size: clamp(11px, 1.3vh, 12px);
   font-weight: 800;
   color: #111214;
+  white-space: nowrap;
 }
 
 .portal-select {
@@ -776,15 +780,16 @@ input:focus { outline: none; border-color: var(--primary); }
 .portal-special-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: clamp(4px, 0.65vh, 7px) 12px;
+  gap: 5px;
+  padding: clamp(4px, 0.6vh, 6px) 10px;
   border-radius: 999px;
   background: #111214;
   border: none;
   color: #FFFC00;
-  font-size: clamp(11px, 1.35vh, 12px);
+  font-size: clamp(11px, 1.3vh, 12px);
   font-weight: 800;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 /* Stories & Special Days */

@@ -11,10 +11,10 @@ CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 _db_lock = Lock()
 
 DEFAULT_CONFIG = {
-    "recipient_email": "guestpc26@gmail.com",
+    "recipient_email": "",
     "smtp_host": "smtp.gmail.com",
     "smtp_port": 587,
-    "smtp_user": "guestpc26@gmail.com",
+    "smtp_user": "",
     "smtp_password": "",
     "scan_interval_sec": 20,
     "send_report_on_start": False,

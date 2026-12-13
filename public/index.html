@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css?v=14" />
   <link rel="stylesheet" href="/portal-tools.css" />
   <link rel="stylesheet" href="/portal-customizer.css" />
+  <link rel="stylesheet" href="/portal-auth.css" />
 </head>
 <body>
   <!-- SOL ÜSTTE SABİT TÜRK BAYRAĞI -->
@@ -133,10 +134,11 @@
             class="portal-customizer-btn"
             type="button"
             data-unlocked="false"
-            title="Özelleştirmek için Müzik veya Kitap girişi yapın"
+            title="Özelleştirmek için giriş yapın"
           >
             <span>🔒 Özelleştir</span>
           </button>
+          <div id="portal-auth-slot" class="pa-auth-slot" data-portal-auth-slot></div>
         </div>
       </div>
 
@@ -2073,6 +2075,7 @@
   <script src="provinces.js?v=22"></script>
   <script src="app.js?v=22"></script>
   <script src="/portal-tools.js"></script>
+  <script src="/portal-auth.js"></script>
   <script src="/portal-customizer.js"></script>
 </body>
 </html>

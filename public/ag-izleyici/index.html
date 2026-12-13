@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#2563eb" />
   <link rel="manifest" href="/ag-izleyici/manifest.json" />
   <title>Ağ İzleyici — Ana Modem &amp; Router Cihaz Takibi</title>
+  <link rel="stylesheet" href="/portal-auth.css" />
   <style>
     :root {
       --bg: #0f1117;
@@ -336,6 +337,17 @@
       display: none; max-width: 420px; font-size: 13px; z-index: 110;
     }
     .toast.show { display: block; }
+    .email-empty-link {
+      color: #60a5fa;
+      text-decoration: underline;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      font: inherit;
+      font-weight: 600;
+    }
+    .email-empty-link:hover { color: #93c5fd; background: none; }
   </style>
 </head>
 <body>
@@ -345,6 +357,7 @@
       <div class="agent-bar-left">
         <a class="btn-link small" href="/">← Portala Dön</a>
         <span class="pill offline" id="agentStatusPill"><span class="dot"></span>Bağlanıyor...</span>
+        <div id="ag-auth-slot" class="pa-auth-slot pa-dark" data-portal-auth-slot></div>
       </div>
       <div class="agent-bar-right">
         <label class="agent-bar-label" for="agentUrlInput">Yerel Ajan:</label>
@@ -434,7 +447,7 @@
       <button class="tab" onclick="switchTab('blocked', this)" id="tabBlocked">Engellenen Cihazlar (0)</button>
       <button class="tab" onclick="switchTab('bt', this)">Bluetooth Cihaz Adları</button>
       <button class="tab" onclick="switchTab('events', this)">Uyarı &amp; Olay Günlüğü</button>
-      <button class="tab" onclick="switchTab('settings', this)">E-posta &amp; Ağ Ayarları</button>
+      <button class="tab" onclick="switchTab('settings', this)" id="tabSettings">E-posta &amp; Ağ Ayarları</button>
     </div>
 
     <!-- Online Devices -->
@@ -536,11 +549,11 @@
           <div class="form-grid">
             <div class="field">
               <label>Alıcı E-posta Adresi</label>
-              <input type="email" id="cfgRecipient" required />
+              <input type="email" id="cfgRecipient" placeholder="ornek@mail.com" required />
             </div>
             <div class="field">
               <label>Gönderen E-posta (SMTP Kullanıcı)</label>
-              <input type="email" id="cfgSmtpUser" required />
+              <input type="email" id="cfgSmtpUser" placeholder="ornek@mail.com" required />
             </div>
             <div class="field">
               <label>Gmail Uygulama Şifresi (16 haneli)</label>
@@ -641,12 +654,98 @@
 
   <div class="toast" id="toast"></div>
 
+  <script src="/portal-auth.js"></script>
   <script>
     const AGENT_STORAGE_KEY = "ag_izleyici_agent_url";
     const DEFAULT_AGENT_URL = "http://127.0.0.1:5050";
 
     let settingsLoaded = false;
     let latestBtDevices = [];
+    let latestAgentConfig = null;
+    let lastAutoFilledEmail = "";
+
+    function getLoggedInEmail() {
+      try {
+        const u = window.PortalAuth && typeof window.PortalAuth.getUser === "function"
+          ? window.PortalAuth.getUser()
+          : null;
+        if (u && u.email) return String(u.email).trim();
+      } catch (e) {}
+      try {
+        const raw = localStorage.getItem("unified_user_v1");
+        if (raw) {
+          const u = JSON.parse(raw);
+          if (u && u.email) return String(u.email).trim();
+        }
+      } catch (e) {}
+      return "";
+    }
+
+    function openSettingsTab() {
+      const btn = document.getElementById("tabSettings");
+      if (btn) switchTab("settings", btn);
+      const inp = document.getElementById("cfgRecipient");
+      if (inp) inp.focus();
+    }
+
+    function updateEmailUI(cfg) {
+      if (cfg !== undefined) latestAgentConfig = cfg;
+      const c = latestAgentConfig || {};
+      const authEmail = getLoggedInEmail();
+      const rawCfgRecip = String(c.recipient_email || "").trim();
+      const rawCfgSmtp = String(c.smtp_user || "").trim();
+      const cfgRecip = rawCfgRecip.toLowerCase() === "guestpc26@gmail.com" ? "" : rawCfgRecip;
+      const cfgSmtp = rawCfgSmtp.toLowerCase() === "guestpc26@gmail.com" ? "" : rawCfgSmtp;
+
+      const effectiveRecip = cfgRecip || authEmail;
+      const effectiveSmtp = cfgSmtp || authEmail;
+
+      const mailEl = document.getElementById("statMailStatus");
+      const recipEl = document.getElementById("statRecipient");
+
+      if (effectiveRecip) {
+        if (mailEl) {
+          if (latestAgentConfig) {
+            const mailOk = Boolean(c.has_password);
+            mailEl.textContent = mailOk ? "Hazır (2x Uyarı)" : "Şifre Gerekli";
+            mailEl.className = "stat-val " + (mailOk ? "green" : "amber");
+          } else {
+            mailEl.textContent = "Hesap E-postası";
+            mailEl.className = "stat-val blue";
+          }
+          mailEl.style.fontSize = "17px";
+        }
+        if (recipEl) {
+          recipEl.textContent = effectiveRecip;
+        }
+      } else {
+        if (mailEl) {
+          mailEl.textContent = "E-posta Gerekli";
+          mailEl.className = "stat-val amber";
+          mailEl.style.fontSize = "17px";
+        }
+        if (recipEl) {
+          recipEl.innerHTML =
+            '<button type="button" class="email-empty-link" onclick="openSettingsTab()">E-posta adresi girin</button>' +
+            ' • <button type="button" class="email-empty-link" onclick="window.PortalAuth && window.PortalAuth.openModal(\'login\')">Giriş Yap</button>';
+        }
+      }
+
+      // Auto-fill Settings inputs with logged-in user's email when empty or previously auto-filled
+      const recInput = document.getElementById("cfgRecipient");
+      const smtpInput = document.getElementById("cfgSmtpUser");
+      if (recInput) {
+        if (!recInput.value.trim() || recInput.value.trim() === lastAutoFilledEmail) {
+          recInput.value = effectiveRecip;
+        }
+      }
+      if (smtpInput) {
+        if (!smtpInput.value.trim() || smtpInput.value.trim() === lastAutoFilledEmail) {
+          smtpInput.value = effectiveSmtp;
+        }
+      }
+      lastAutoFilledEmail = authEmail;
+    }
 
     function normalizeAgentUrl(raw) {
       let u = String(raw || "").trim();
@@ -959,12 +1058,7 @@
           document.getElementById("statPcDetail").textContent = `↓ ${fmtBytes(thisPc.bytes_rx) || "0 MB"} • ↑ ${fmtBytes(thisPc.bytes_tx) || "0 MB"}`;
         }
 
-        const mailOk = data.config.has_password;
-        const mailEl = document.getElementById("statMailStatus");
-        mailEl.textContent = mailOk ? "Hazır (2x Uyarı)" : "Şifre Gerekli";
-        mailEl.className = "stat-val " + (mailOk ? "green" : "amber");
-        mailEl.style.fontSize = "17px";
-        document.getElementById("statRecipient").textContent = data.config.recipient_email || "Alıcı yok";
+        updateEmailUI(data.config);
 
         const banner = document.getElementById("alertBanner");
         if (data.scanner.latest_new_alert) {
@@ -1029,8 +1123,11 @@
           : `<div style="color:var(--muted);text-align:center;padding:20px;">Henüz olay kaydı yok.</div>`;
 
         if (!settingsLoaded) {
-          document.getElementById("cfgRecipient").value = data.config.recipient_email || "";
-          document.getElementById("cfgSmtpUser").value = data.config.smtp_user || "";
+          const authEmail = getLoggedInEmail();
+          const savedRecip = (data.config.recipient_email || "").trim();
+          const savedSmtp = (data.config.smtp_user || "").trim();
+          document.getElementById("cfgRecipient").value = (savedRecip && savedRecip.toLowerCase() !== "guestpc26@gmail.com") ? savedRecip : authEmail;
+          document.getElementById("cfgSmtpUser").value = (savedSmtp && savedSmtp.toLowerCase() !== "guestpc26@gmail.com") ? savedSmtp : authEmail;
           document.getElementById("cfgSmtpHost").value = data.config.smtp_host || "smtp.gmail.com";
           document.getElementById("cfgSmtpPort").value = data.config.smtp_port || 587;
           document.getElementById("cfgInterval").value = data.config.scan_interval_sec || 20;
@@ -1044,6 +1141,7 @@
         }
       } catch (err) {
         setAgentConnectionState(false);
+        updateEmailUI(null);
       }
     }
 
@@ -1199,6 +1297,11 @@
       const input = document.getElementById("agentUrlInput");
       if (input) input.value = getAgentUrl();
     })();
+
+    window.addEventListener("portal-auth-changed", function () {
+      updateEmailUI();
+    });
+    updateEmailUI();
 
     refreshStatus();
     setInterval(refreshStatus, 3500);

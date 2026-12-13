@@ -213,11 +213,70 @@
     }
   }
 
-  function saveUserPrefs() {
+  let serverSyncTimer = null;
+
+  function getAuthToken() {
+    if (window.PortalAuth && typeof window.PortalAuth.getToken === 'function') {
+      return window.PortalAuth.getToken() || '';
+    }
+    try { return localStorage.getItem('platform_token') || ''; } catch (_) { return ''; }
+  }
+
+  function pushPrefsToServer(prefsSnapshot) {
+    const token = getAuthToken();
+    if (!token) return;
+    fetch('/api/me/portal-prefs', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify({ prefs: prefsSnapshot })
+    }).catch(function () {});
+  }
+
+  function fetchServerPrefs(expectedUserKey) {
+    const token = getAuthToken();
+    if (!token) return;
+    fetch('/api/me/portal-prefs', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (!currentSession || currentSession.userKey !== expectedUserKey) return;
+        const remote = data && (data.prefs !== undefined ? data.prefs : data);
+        if (remote && typeof remote === 'object' && Object.keys(remote).length > 0) {
+          currentPrefs = mergePrefs(remote);
+          try {
+            localStorage.setItem(STORAGE_PREFIX + currentSession.userKey, JSON.stringify(currentPrefs));
+          } catch (_) {}
+          applyPrefs(currentPrefs);
+          if (drawerOpen) renderDrawerBody();
+        }
+      })
+      .catch(function () {});
+  }
+
+  function saveUserPrefs(debounceRemote) {
     if (!currentSession || !currentSession.userKey) return;
     try {
       localStorage.setItem(STORAGE_PREFIX + currentSession.userKey, JSON.stringify(currentPrefs));
     } catch (_) {}
+    if (getAuthToken()) {
+      const snapshot = JSON.parse(JSON.stringify(currentPrefs));
+      if (serverSyncTimer) {
+        clearTimeout(serverSyncTimer);
+        serverSyncTimer = null;
+      }
+      if (debounceRemote) {
+        serverSyncTimer = setTimeout(function () {
+          serverSyncTimer = null;
+          pushPrefsToServer(snapshot);
+        }, 160);
+      } else {
+        pushPrefsToServer(snapshot);
+      }
+    }
   }
 
   /* ==================== SESSION DETECTION ==================== */
@@ -283,6 +342,9 @@
       if (drawerOpen) closeDrawer();
     } else if (prevKey !== nextKey) {
       currentPrefs = loadUserPrefs(currentSession.userKey);
+      if (currentSession.source === 'music' && getAuthToken()) {
+        fetchServerPrefs(currentSession.userKey);
+      }
     }
 
     updateTopbarButton();
@@ -511,18 +573,25 @@
         '<button type="button" class="pc-gate-close" id="pc-gate-close" aria-label="Kapat">✕</button>' +
         '<div class="pc-gate-icon">🔒</div>' +
         '<h3 class="pc-gate-title" id="pc-gate-title">Oturum Gerekli</h3>' +
-        '<p class="pc-gate-desc">Ana ekranı, saat widgetını ve araçları düzenlemek için Müzik veya Kitap uygulamasına giriş yapın.</p>' +
+        '<p class="pc-gate-desc">Ana ekranı, saat widgetını ve araçları düzenlemek için tek hesapla giriş yapın veya kayıt olun.</p>' +
         '<div class="pc-gate-actions">' +
-          '<button type="button" class="pc-gate-btn pc-gate-btn--music" id="pc-gate-music-btn">🎵 Müzik Girişi</button>' +
+          '<button type="button" class="pc-gate-btn pc-gate-btn--music" id="pc-gate-sso-btn">👤 Giriş Yap / Kayıt Ol</button>' +
+          '<button type="button" class="pc-gate-btn" id="pc-gate-music-btn">🎵 Müzik Girişi</button>' +
           '<a href="/kitabim/" target="_blank" rel="noopener" class="pc-gate-btn pc-gate-btn--book" id="pc-gate-book-btn">📚 Kitap Girişi</a>' +
         '</div>' +
-        '<div class="pc-gate-note">Ayarlarınız yalnızca kendi hesabınıza özel olarak kaydedilir.</div>' +
+        '<div class="pc-gate-note">Ayarlarınız hesabınıza bağlı olarak tüm cihazlarda saklanır.</div>' +
       '</div>';
     document.body.appendChild(gateEl);
 
     gateEl.querySelector('#pc-gate-close').addEventListener('click', closeGateModal);
     gateEl.addEventListener('click', function (e) {
       if (e.target === gateEl) closeGateModal();
+    });
+    gateEl.querySelector('#pc-gate-sso-btn').addEventListener('click', function () {
+      closeGateModal();
+      if (window.PortalAuth && typeof window.PortalAuth.openModal === 'function') {
+        window.PortalAuth.openModal('login');
+      }
     });
     gateEl.querySelector('#pc-gate-music-btn').addEventListener('click', function () {
       closeGateModal();
@@ -611,8 +680,8 @@
     drawerEl.classList.remove('pc-open');
   }
 
-  function commitChange(rerenderDrawer) {
-    saveUserPrefs();
+  function commitChange(rerenderDrawer, debounceRemote) {
+    saveUserPrefs(Boolean(debounceRemote));
     applyPrefs(currentPrefs);
     if (rerenderDrawer && drawerOpen) {
       renderDrawerBody();
@@ -624,6 +693,9 @@
       try { localStorage.removeItem(STORAGE_PREFIX + currentSession.userKey); } catch (_) {}
     }
     currentPrefs = cloneDefaultPrefs();
+    if (getAuthToken()) {
+      pushPrefsToServer(currentPrefs);
+    }
     applyPrefs(currentPrefs);
     if (drawerOpen) renderDrawerBody();
   }
@@ -804,7 +876,7 @@
       clockScale.addEventListener('input', function () {
         currentPrefs.clock.scale = Number(clockScale.value);
         if (clockScaleVal) clockScaleVal.textContent = currentPrefs.clock.scale + '%';
-        commitChange(false);
+        commitChange(false, true);
       });
     }
 
@@ -946,7 +1018,7 @@
       fontScale.addEventListener('input', function () {
         currentPrefs.design.fontScale = Number(fontScale.value);
         if (fontScaleVal) fontScaleVal.textContent = currentPrefs.design.fontScale + '%';
-        commitChange(false);
+        commitChange(false, true);
       });
     }
   }
@@ -984,6 +1056,10 @@
         applyPrefs(currentPrefs);
         if (drawerOpen) renderDrawerBody();
       }
+    });
+
+    window.addEventListener('portal-auth-changed', function () {
+      refreshSession();
     });
 
     window.addEventListener('focus', function () {

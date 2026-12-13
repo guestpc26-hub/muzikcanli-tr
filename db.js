@@ -162,7 +162,9 @@ const migrations = [
   "ALTER TABLE library_items ADD COLUMN stream_id INTEGER DEFAULT 0",
   "ALTER TABLE library_items ADD COLUMN sender_name TEXT DEFAULT ''",
   "ALTER TABLE library_items ADD COLUMN status TEXT DEFAULT 'approved'",
-  "ALTER TABLE messages ADD COLUMN deleted_by TEXT DEFAULT ''"
+  "ALTER TABLE messages ADD COLUMN deleted_by TEXT DEFAULT ''",
+  "ALTER TABLE users ADD COLUMN google_id TEXT DEFAULT ''",
+  "ALTER TABLE users ADD COLUMN portal_prefs TEXT DEFAULT ''"
 ];
 for (const sql of migrations) {
   try { db.exec(sql); } catch (_) {}

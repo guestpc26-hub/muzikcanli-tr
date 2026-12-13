@@ -314,7 +314,7 @@
       <button class="tab" onclick="switchTab('blocked', this)" id="tabBlocked">Engellenen Cihazlar (0)</button>
       <button class="tab" onclick="switchTab('bt', this)">Bluetooth Cihaz Adları</button>
       <button class="tab" onclick="switchTab('events', this)">Uyarı &amp; Olay Günlüğü</button>
-      <button class="tab" onclick="switchTab('settings', this)">E-posta &amp; Ağ Ayarları</button>
+      <button class="tab" onclick="switchTab('settings', this)" id="tabSettings">E-posta &amp; Ağ Ayarları</button>
     </div>
 
     <!-- Online Devices -->
@@ -416,11 +416,11 @@
           <div class="form-grid">
             <div class="field">
               <label>Alıcı E-posta Adresi</label>
-              <input type="email" id="cfgRecipient" required />
+              <input type="email" id="cfgRecipient" placeholder="ornek@mail.com" required />
             </div>
             <div class="field">
               <label>Gönderen E-posta (SMTP Kullanıcı)</label>
-              <input type="email" id="cfgSmtpUser" required />
+              <input type="email" id="cfgSmtpUser" placeholder="ornek@mail.com" required />
             </div>
             <div class="field">
               <label>Gmail Uygulama Şifresi (16 haneli)</label>
@@ -768,12 +768,19 @@
           document.getElementById("statPcDetail").textContent = `↓ ${fmtBytes(thisPc.bytes_rx) || "0 MB"} • ↑ ${fmtBytes(thisPc.bytes_tx) || "0 MB"}`;
         }
 
-        const mailOk = data.config.has_password;
+        const rawRecip = String(data.config.recipient_email || "").trim();
+        const cleanRecip = rawRecip.toLowerCase() === "guestpc26@gmail.com" ? "" : rawRecip;
+        const mailOk = Boolean(data.config.has_password && cleanRecip);
         const mailEl = document.getElementById("statMailStatus");
-        mailEl.textContent = mailOk ? "Hazır (2x Uyarı)" : "Şifre Gerekli";
+        mailEl.textContent = !cleanRecip ? "E-posta Gerekli" : (mailOk ? "Hazır (2x Uyarı)" : "Şifre Gerekli");
         mailEl.className = "stat-val " + (mailOk ? "green" : "amber");
         mailEl.style.fontSize = "17px";
-        document.getElementById("statRecipient").textContent = data.config.recipient_email || "Alıcı yok";
+        const recipEl = document.getElementById("statRecipient");
+        if (cleanRecip) {
+          recipEl.textContent = cleanRecip;
+        } else {
+          recipEl.innerHTML = '<a href="#" style="color:#60a5fa;text-decoration:underline;" onclick="event.preventDefault();switchTab(\'settings\',document.getElementById(\'tabSettings\'));document.getElementById(\'cfgRecipient\').focus();">E-posta adresi girin</a>';
+        }
 
         const banner = document.getElementById("alertBanner");
         if (data.scanner.latest_new_alert) {

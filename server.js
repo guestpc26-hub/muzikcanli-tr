@@ -114,6 +114,7 @@ function sanitizeUser(u) {
     youtube_account: u.youtube_account || '',
     spotify_account: u.spotify_account || '',
     avatar_url: u.avatar_url || '',
+    portal_prefs: u.portal_prefs || '',
     about_me: u.about_me || '',
     full_name: u.full_name || '',
     gender: u.gender || '',
@@ -453,11 +454,154 @@ app.post('/api/guest', (req, res) => {
   }
 });
 
+app.get('/api/auth/config', (req, res) => {
+  return res.json({
+    googleClientId: (process.env.GOOGLE_CLIENT_ID || '').trim()
+  });
+});
+
+app.post('/api/auth/google', async (req, res) => {
+  try {
+    const expectedClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+    if (!expectedClientId) {
+      return res.status(503).json({
+        error: 'Google ile giriş sunucuda henüz yapılandırılmadı (GOOGLE_CLIENT_ID eksik).'
+      });
+    }
+
+    const credential = req.body?.credential;
+    if (!credential || typeof credential !== 'string' || !credential.trim()) {
+      return res.status(400).json({ error: 'Google kimlik doğrulama jetonu (credential) eksik.' });
+    }
+
+    const tokenRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential.trim())}`
+    );
+    if (!tokenRes.ok) {
+      return res.status(401).json({ error: 'Google kimlik doğrulaması geçersiz veya süresi dolmuş.' });
+    }
+
+    const payload = await tokenRes.json();
+    const emailVerified = payload.email_verified === 'true' || payload.email_verified === true;
+    if (payload.aud !== expectedClientId || !payload.email || !emailVerified) {
+      return res.status(401).json({ error: 'Google hesap doğrulaması başarısız oldu.' });
+    }
+
+    const googleSub = String(payload.sub || '').trim();
+    const googleEmail = String(payload.email).trim().toLowerCase();
+    const googleName = String(payload.name || '').trim();
+    const googlePicture = String(payload.picture || '').trim();
+
+    let user = googleSub
+      ? db.prepare('SELECT * FROM users WHERE google_id = ? OR LOWER(email) = LOWER(?)').get(googleSub, googleEmail)
+      : db.prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?)').get(googleEmail);
+
+    if (user) {
+      if (user.perm_banned) {
+        return res.status(403).json({ error: 'Bu hesap kalıcı olarak engellenmiştir.' });
+      }
+      const nextGoogleId = user.google_id || googleSub;
+      const nextAvatar = user.avatar_url || googlePicture;
+      if (nextGoogleId !== (user.google_id || '') || nextAvatar !== (user.avatar_url || '')) {
+        db.prepare('UPDATE users SET google_id = ?, avatar_url = ? WHERE id = ?').run(
+          nextGoogleId,
+          nextAvatar,
+          user.id
+        );
+        user = getUserById(user.id);
+      }
+    } else {
+      let base = (googleName || googleEmail.split('@')[0] || 'kullanici')
+        .toLowerCase()
+        .replace(/[^a-z0-9_.-]/g, '')
+        .slice(0, 18);
+      if (base.length < 3) base = `uye_${base || 'user'}`;
+
+      let username = base;
+      while (db.prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?)').get(username)) {
+        const suffix = crypto.randomBytes(2).toString('hex');
+        username = `${base.slice(0, 19)}_${suffix}`;
+      }
+
+      const displayName = googleName || username;
+      const unusableHash = bcrypt.hashSync(crypto.randomBytes(24).toString('hex'), 10);
+      const result = db.prepare(
+        "INSERT INTO users (username, display_name, email, password_hash, role, avatar_url, google_id) VALUES (?, ?, ?, ?, 'listener', ?, ?)"
+      ).run(username, displayName, googleEmail, unusableHash, googlePicture, googleSub);
+
+      user = getUserById(result.lastInsertRowid);
+      io.emit('users:update', getAllUsersSanitized());
+    }
+
+    const token = crypto.randomBytes(24).toString('hex');
+    sessions.set(token, user.id);
+    return res.json({ token, user: sanitizeUser(user) });
+  } catch (err) {
+    console.error('Google auth error:', err);
+    return res.status(500).json({ error: 'Google ile giriş sırasında bir hata oluştu.' });
+  }
+});
+
 app.get('/api/me', (req, res) => {
   const user = getAuthUser(req);
   if (!user) return res.status(401).json({ error: 'Oturum geçersiz.' });
   if (user.perm_banned) return res.status(403).json({ error: 'Kalıcı olarak engellendiniz.' });
   return res.json({ user: sanitizeUser(user) });
+});
+
+app.get('/api/me/portal-prefs', (req, res) => {
+  const user = getAuthUser(req);
+  if (!user) return res.status(401).json({ error: 'Oturum geçersiz.' });
+  if (user.perm_banned) return res.status(403).json({ error: 'Kalıcı olarak engellendiniz.' });
+  const raw = user.portal_prefs || '';
+  let prefs = null;
+  if (raw) {
+    try { prefs = JSON.parse(raw); } catch (_) { prefs = null; }
+  }
+  return res.json({ portal_prefs: raw, prefs });
+});
+
+app.put('/api/me/portal-prefs', (req, res) => {
+  const user = getAuthUser(req);
+  if (!user) return res.status(401).json({ error: 'Oturum geçersiz.' });
+  if (user.perm_banned) return res.status(403).json({ error: 'Kalıcı olarak engellendiniz.' });
+
+  const body = req.body;
+  let raw = '';
+  if (body === null || body === undefined) {
+    raw = '';
+  } else if (typeof body === 'string') {
+    raw = body.trim();
+  } else if (typeof body === 'object') {
+    const val = Object.prototype.hasOwnProperty.call(body, 'portal_prefs')
+      ? body.portal_prefs
+      : (Object.prototype.hasOwnProperty.call(body, 'prefs') ? body.prefs : body);
+    if (val === null || val === undefined || val === '') {
+      raw = '';
+    } else if (typeof val === 'string') {
+      raw = val.trim();
+    } else {
+      raw = JSON.stringify(val);
+    }
+  }
+
+  if (raw.length > 32768) {
+    return res.status(400).json({ error: 'Portal ayarları çok büyük.' });
+  }
+  if (raw) {
+    try {
+      JSON.parse(raw);
+    } catch (_) {
+      return res.status(400).json({ error: 'Geçersiz JSON formatı.' });
+    }
+  }
+
+  db.prepare('UPDATE users SET portal_prefs = ? WHERE id = ?').run(raw, user.id);
+  let prefs = null;
+  if (raw) {
+    try { prefs = JSON.parse(raw); } catch (_) { prefs = null; }
+  }
+  return res.json({ ok: true, portal_prefs: raw, prefs });
 });
 
 // Kullanıcı Ayarları (Görünen Ad, Kullanıcı Adı, Şifre)
