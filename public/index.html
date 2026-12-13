@@ -43,15 +43,49 @@
   <div id="toast-container" class="toast-container"></div>
 
   <!-- 0. HOŞGELDİNİZ — PLATFORM SEÇİM EKRANI (Canlı Yayın + Kitap Uygulaması) -->
-  <div id="welcome-portal" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 15% 15%, rgba(255,0,51,0.16), transparent 45%), radial-gradient(circle at 85% 80%, rgba(56,189,248,0.16), transparent 45%), #0a0c10;">
-    <div style="width:100%;max-width:920px;text-align:center;">
-      <div style="display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:14px;">
-        ✨ Dijital Yayın &amp; Okuma Portalı
+  <div id="welcome-portal" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:radial-gradient(circle at 15% 15%, rgba(255,0,51,0.16), transparent 45%), radial-gradient(circle at 85% 80%, rgba(56,189,248,0.16), transparent 45%), #050608;">
+    <div style="width:100%;max-width:960px;text-align:center;">
+      <!-- ÜLKE + BAYRAK + CANLI FLİP SAAT + TARİH -->
+      <div style="display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:22px;">
+        <div id="portal-country-pill" style="display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);font-size:12px;font-weight:700;color:#e2e8f0;">
+          <span id="portal-country-flag" style="display:inline-flex;align-items:center;"></span>
+          <span id="portal-country-name">Türkiye</span>
+        </div>
+
+        <!-- Flip Clock (Görseldeki Çift Kartlı Canlı Saat) -->
+        <div style="display:flex;align-items:center;justify-content:center;gap:12px;" aria-label="Canlı Saat">
+          <div style="position:relative;width:112px;height:112px;border-radius:18px;background:#111214;border:1px solid #1f2228;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 30px rgba(0,0,0,0.7);overflow:hidden;">
+            <span id="flip-hour" style="font-family:system-ui,-apple-system,sans-serif;font-size:66px;font-weight:800;letter-spacing:-0.03em;color:#d4d4d8;line-height:1;font-variant-numeric:tabular-nums;">00</span>
+            <div style="position:absolute;left:0;right:0;top:50%;height:2px;background:#000000;opacity:0.85;"></div>
+          </div>
+          <div style="position:relative;width:112px;height:112px;border-radius:18px;background:#111214;border:1px solid #1f2228;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 30px rgba(0,0,0,0.7);overflow:hidden;">
+            <span id="flip-minute" style="font-family:system-ui,-apple-system,sans-serif;font-size:66px;font-weight:800;letter-spacing:-0.03em;color:#d4d4d8;line-height:1;font-variant-numeric:tabular-nums;">00</span>
+            <div style="position:absolute;left:0;right:0;top:50%;height:2px;background:#000000;opacity:0.85;"></div>
+          </div>
+        </div>
+
+        <!-- Canlı Tarih -->
+        <div id="portal-live-date" style="font-size:15px;font-weight:700;color:#cbd5e1;letter-spacing:0.01em;"></div>
       </div>
-      <h1 style="font-size:clamp(28px,5vw,44px);font-weight:900;color:#ffffff;margin:0 0 10px 0;letter-spacing:-0.02em;">
+
+      <!-- GÜNÜN ÖZEL GÜNÜ + TÜM ÖZEL GÜNLER ÇUBUĞU -->
+      <div id="portal-today-special" style="display:none;max-width:740px;margin:0 auto 14px auto;padding:12px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(227,10,23,0.22),rgba(20,23,31,0.95));border:1px solid rgba(227,10,23,0.5);text-align:left;"></div>
+
+      <div style="margin-bottom:20px;">
+        <button
+          type="button"
+          onclick="var el=document.getElementById('portal-special-days-panel'); el.style.display = el.style.display === 'none' ? 'grid' : 'none';"
+          style="display:inline-flex;align-items:center;gap:8px;padding:7px 15px;border-radius:999px;background:rgba(227,10,23,0.14);border:1px solid rgba(227,10,23,0.45);color:#fca5a5;font-size:12px;font-weight:800;cursor:pointer;"
+        >
+          📅 Tüm Özel Günler (22 Özel Gün) ▾
+        </button>
+        <div id="portal-special-days-panel" style="display:none;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;max-width:920px;margin:12px auto 0 auto;text-align:left;max-height:260px;overflow-y:auto;padding:12px;border-radius:16px;background:#11141c;border:1px solid rgba(255,255,255,0.1);"></div>
+      </div>
+
+      <h1 style="font-size:clamp(28px,5vw,42px);font-weight:900;color:#ffffff;margin:0 0 8px 0;letter-spacing:-0.02em;">
         Hoşgeldiniz
       </h1>
-      <p style="font-size:15px;color:#94a3b8;max-width:580px;margin:0 auto 28px auto;line-height:1.5;">
+      <p style="font-size:14px;color:#94a3b8;max-width:580px;margin:0 auto 24px auto;line-height:1.5;">
         Devam etmek istediğiniz platformu seçin: Canlı müzik yayınlarına katılın veya 2.500+ kitaplık sesli kütüphaneye giriş yapın.
       </p>
 
@@ -114,6 +148,119 @@
       </div>
     </div>
   </div>
+  <script>
+    (function () {
+      var TR_FLAG_SVG = '<svg viewBox="0 0 1200 800" width="22" height="15" style="border-radius:3px;display:block;"><rect width="1200" height="800" fill="#E30A17"/><circle cx="425" cy="400" r="200" fill="#fff"/><circle cx="475" cy="400" r="160" fill="#E30A17"/><polygon fill="#fff" points="583.334,400 764.235,458.779 652.431,304.894 652.431,495.106 764.235,341.221"/></svg>';
+      var COUNTRIES = {
+        TR: { name: 'Türkiye', flag: TR_FLAG_SVG },
+        AZ: { name: 'Azerbaycan', flag: '🇦🇿' },
+        DE: { name: 'Almanya', flag: '🇩🇪' },
+        GB: { name: 'Birleşik Krallık', flag: '🇬🇧' },
+        US: { name: 'Amerika Birleşik Devletleri', flag: '🇺🇸' },
+        FR: { name: 'Fransa', flag: '🇫🇷' },
+        NL: { name: 'Hollanda', flag: '🇳🇱' },
+        JP: { name: 'Japonya', flag: '🇯🇵' }
+      };
+      var tz = '';
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+      var lang = (navigator.language || 'tr-TR').toUpperCase();
+      var code = tz.indexOf('Istanbul') >= 0 || lang.indexOf('TR') >= 0 ? 'TR'
+        : lang.indexOf('AZ') >= 0 ? 'AZ'
+        : lang.indexOf('DE') >= 0 ? 'DE'
+        : lang.indexOf('GB') >= 0 ? 'GB'
+        : lang.indexOf('US') >= 0 ? 'US'
+        : lang.indexOf('FR') >= 0 ? 'FR'
+        : lang.indexOf('NL') >= 0 ? 'NL'
+        : lang.indexOf('JP') >= 0 ? 'JP' : 'TR';
+      var cInfo = COUNTRIES[code] || COUNTRIES.TR;
+      var flagEl = document.getElementById('portal-country-flag');
+      var nameEl = document.getElementById('portal-country-name');
+      if (flagEl) flagEl.innerHTML = cInfo.flag;
+      if (nameEl) nameEl.textContent = cInfo.name + (tz ? ' (' + tz.split('/').pop().replace(/_/g, ' ') + ')' : '');
+
+      function updateClock() {
+        var now = new Date();
+        var hh = String(now.getHours()).padStart(2, '0');
+        var mm = String(now.getMinutes()).padStart(2, '0');
+        var hEl = document.getElementById('flip-hour');
+        var mEl = document.getElementById('flip-minute');
+        var dEl = document.getElementById('portal-live-date');
+        if (hEl) hEl.textContent = hh;
+        if (mEl) mEl.textContent = mm;
+        if (dEl) {
+          dEl.textContent = now.toLocaleDateString('tr-TR', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+          });
+        }
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      var SPECIAL_DAYS = [
+        { m: 1, d: 1, name: '1 Ocak Yılbaşı', kind: 'Kutlama', desc: 'Yeni yılın sağlık, huzur ve başarı getirmesini dileriz.' },
+        { m: 2, d: 14, name: '14 Şubat Sevgililer Günü', kind: 'Kutlama', desc: 'Sevgi, saygı ve vefa duygularının paylaşıldığı özel gün.' },
+        { m: 3, d: 8, name: '8 Mart Dünya Kadınlar Günü', kind: 'Kutlama', desc: 'Hayata değer katan tüm kadınların Dünya Kadınlar Günü kutlu olsun.' },
+        { m: 3, d: 14, name: '14 Mart Tıp Bayramı', kind: 'Kutlama', desc: 'Sağlığımız için fedakârca çalışan tüm hekim ve sağlık çalışanlarına teşekkürler.' },
+        { m: 3, d: 18, name: '18 Mart Çanakkale Zaferi ve Şehitleri Anma Günü', kind: 'Anma', desc: '18 Mart 1915 Çanakkale Zaferi’nin kahraman şehitlerini rahmet ve minnetle anıyoruz.' },
+        { m: 3, d: 21, name: '21 Mart Nevruz Bayramı', kind: 'Kutlama', desc: 'Baharın gelişi ve doğanın uyanışı Nevruz Bayramı kutlu olsun.' },
+        { m: 4, d: 23, name: '23 Nisan Ulusal Egemenlik ve Çocuk Bayramı', kind: 'Kutlama', desc: '23 Nisan 1920 TBMM’nin açılışı ve tüm dünya çocuklarına armağan edilen bayramımız kutlu olsun.' },
+        { m: 5, d: 1, name: '1 Mayıs Emek ve Dayanışma Günü', kind: 'Kutlama', desc: 'Alın teriyle üreten tüm emekçilerin günü kutlu olsun.' },
+        { m: 5, d: 6, name: '6 Mayıs Hıdırellez', kind: 'Kutlama', desc: 'Bereket, umut ve bahar geleneği Hıdırellez kutlu olsun.' },
+        { m: 5, d: 10, name: 'Anneler Günü (Mayıs 2. Pazarı)', kind: 'Kutlama', desc: 'Sevgisiyle hayatımıza ışık tutan tüm annelerimizin günü kutlu olsun.' },
+        { m: 5, d: 19, name: '19 Mayıs Atatürk’ü Anma, Gençlik ve Spor Bayramı', kind: 'Kutlama', desc: '19 Mayıs 1919’da Samsun’da yakılan bağımsızlık meşalesini gururla kutluyoruz.' },
+        { m: 6, d: 21, name: 'Babalar Günü (Haziran 3. Pazarı)', kind: 'Kutlama', desc: 'Ailesine güç ve destek veren tüm babaların günü kutlu olsun.' },
+        { m: 7, d: 1, name: '1 Temmuz Kabotaj ve Deniz Bayramı', kind: 'Kutlama', desc: '1 Temmuz 1926 denizcilik bağımsızlığımız kutlu olsun.' },
+        { m: 7, d: 15, name: '15 Temmuz Demokrasi ve Millî Birlik Günü', kind: 'Anma', desc: '15 Temmuz 2016 demokrasi şehitlerimizi rahmet ve minnetle anıyoruz.' },
+        { m: 8, d: 30, name: '30 Ağustos Zafer Bayramı', kind: 'Kutlama', desc: '30 Ağustos 1922 Büyük Taarruz ve Başkomutanlık Meydan Muharebesi zaferimiz kutlu olsun.' },
+        { m: 10, d: 29, name: '29 Ekim Cumhuriyet Bayramı', kind: 'Kutlama', desc: '29 Ekim 1923’te ilan edilen Cumhuriyetimizin coşkusunu gururla kutluyoruz.' },
+        { m: 11, d: 10, name: '10 Kasım Atatürk’ü Anma Günü', kind: 'Anma', desc: 'Cumhuriyetimizin kurucusu Gazi Mustafa Kemal Atatürk’ü 10 Kasım 1938’in yıl dönümünde saygı ve özlemle anıyoruz.' },
+        { m: 11, d: 24, name: '24 Kasım Öğretmenler Günü', kind: 'Kutlama', desc: 'Geleceğimizi aydınlatan tüm öğretmenlerimizin Öğretmenler Günü kutlu olsun.' },
+        { m: 12, d: 10, name: '10 Aralık Dünya İnsan Hakları Günü', kind: 'Anma', desc: '10 Aralık 1948 İnsan Hakları Evrensel Bildirgesi’nin anlam ve önemini hatırlıyoruz.' },
+        { m: 12, d: 12, name: '12–18 Aralık Tutum, Yatırım ve Türk Malları Haftası', kind: 'Kutlama', desc: 'Yerli üretim, tasarruf ve bilinçli tüketim haftası kutlu olsun.' },
+        { m: 0, d: 0, name: 'Ramazan Bayramı', kind: 'Kutlama', desc: 'Paylaşma, huzur ve bereket dolu Ramazan Bayramı kutlu olsun.' },
+        { m: 0, d: 0, name: 'Kurban Bayramı', kind: 'Kutlama', desc: 'Dayanışma ve yardımlaşma dolu Kurban Bayramı kutlu olsun.' }
+      ];
+
+      var today = new Date();
+      var tm = today.getMonth() + 1;
+      var td = today.getDate();
+      var todayMatch = SPECIAL_DAYS.find(function (s) {
+        if (s.m === 12 && s.d === 12) return tm === 12 && td >= 12 && td <= 18;
+        return s.m === tm && s.d === td;
+      });
+      var todayBox = document.getElementById('portal-today-special');
+      if (todayMatch && todayBox) {
+        todayBox.style.display = 'block';
+        todayBox.innerHTML =
+          '<div style="display:flex;align-items:center;gap:10px;">' +
+          TR_FLAG_SVG +
+          '<div><div style="font-size:13px;font-weight:800;color:#ffffff;">' +
+          todayMatch.name +
+          '</div><div style="font-size:12px;color:#e2e8f0;margin-top:2px;">' +
+          todayMatch.desc +
+          '</div></div></div>';
+      }
+
+      var panel = document.getElementById('portal-special-days-panel');
+      if (panel) {
+        panel.innerHTML = SPECIAL_DAYS.map(function (s) {
+          var badgeColor = s.kind === 'Anma' ? '#94a3b8' : '#f87171';
+          return (
+            '<div style="padding:10px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">' +
+            '<span style="font-size:11px;font-weight:800;color:#f8fafc;">' + s.name + '</span>' +
+            '<span style="font-size:9px;font-weight:800;color:' + badgeColor + ';">' + s.kind + '</span>' +
+            '</div>' +
+            '<div style="font-size:11px;color:#94a3b8;line-height:1.4;">' + s.desc + '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+    })();
+  </script>
 
   <!-- 1. GİRİŞ / ÜYE OL EKRANI -->
   <div id="auth-screen" class="auth-screen hidden">
