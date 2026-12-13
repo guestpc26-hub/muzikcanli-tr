@@ -585,10 +585,10 @@ input:focus { outline: none; border-color: var(--primary); }
 
 .portal-shell {
   width: 100%;
-  max-width: 960px;
+  max-width: 1120px;
   background: #FFFFFF;
   border-radius: clamp(20px, 2.6vh, 30px);
-  padding: clamp(11px, 1.6vh, 20px) clamp(14px, 1.8vw, 22px) clamp(9px, 1.2vh, 16px);
+  padding: clamp(10px, 1.5vh, 18px) clamp(14px, 1.7vw, 22px) clamp(8px, 1.1vh, 15px);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22), 0 4px 16px rgba(0, 0, 0, 0.08);
   border: 2px solid rgba(17, 18, 20, 0.08);
   color: #111214;
@@ -999,15 +999,16 @@ input:focus { outline: none; border-color: var(--primary); }
   text-overflow: ellipsis;
 }
 
-/* Did You Know Card */
+/* Did You Know Card (Warm Amber-Gold Highlight, Slightly Larger) */
 .portal-facts-card {
-  background: #f8fafc;
-  border: 2px solid #e2e8f0;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 52%, #fde68a 100%);
+  border: 2px solid #f59e0b;
   border-radius: clamp(15px, 2vh, 22px);
-  padding: clamp(8px, 1.2vh, 14px) clamp(12px, 1.5vw, 18px);
+  padding: clamp(10px, 1.5vh, 18px) clamp(14px, 1.7vw, 22px);
   margin-bottom: clamp(6px, 1.05vh, 14px);
-  color: #111214;
+  color: #451a03;
   text-align: left;
+  box-shadow: 0 10px 24px rgba(245, 158, 11, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.78);
 }
 
 .portal-facts-head {
@@ -1016,28 +1017,28 @@ input:focus { outline: none; border-color: var(--primary); }
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  margin-bottom: clamp(4px, 0.7vh, 8px);
+  margin-bottom: clamp(5px, 0.85vh, 10px);
 }
 
 .portal-facts-title-group {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .portal-fact-heading {
-  font-size: clamp(12px, 1.5vh, 14px);
+  font-size: clamp(13px, 1.7vh, 16px);
   font-weight: 900;
-  color: #111214;
+  color: #78350f;
 }
 
 .portal-fact-category {
-  padding: 2px 9px;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: #111214;
-  color: #FFFC00;
-  font-size: clamp(10px, 1.2vh, 11px);
+  background: #b45309;
+  color: #fffbeb;
+  font-size: clamp(10.5px, 1.25vh, 12px);
   font-weight: 800;
 }
 
@@ -1052,29 +1053,37 @@ input.portal-fact-jump {
   width: 58px;
   padding: 4px 7px;
   border-radius: 999px;
-  border: 1px solid #cbd5e1;
-  font-size: 11px;
+  border: 1.5px solid #f59e0b;
+  font-size: 11.5px;
   font-weight: 800;
   text-align: center;
-  color: #111214;
-  background: #ffffff;
+  color: #78350f;
+  background: rgba(255, 255, 255, 0.92);
 }
 
 .portal-fact-btn {
-  padding: 4px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #111214;
-  font-size: 11px;
+  border: 1.5px solid #f59e0b;
+  background: rgba(255, 255, 255, 0.9);
+  color: #78350f;
+  font-size: 11.5px;
   font-weight: 800;
   cursor: pointer;
 }
 
+.portal-fact-btn:hover {
+  background: #ffffff;
+}
+
 .portal-fact-btn--dark {
   border: none;
-  background: #111214;
-  color: #FFFC00;
+  background: #92400e;
+  color: #fef3c7;
+}
+
+.portal-fact-btn--dark:hover {
+  background: #78350f;
 }
 
 .portal-fact-btn--blue {
@@ -1084,28 +1093,28 @@ input.portal-fact-jump {
 }
 
 .portal-fact-text {
-  font-size: clamp(12px, 1.55vh, 14px);
-  line-height: 1.45;
-  color: #1e293b;
-  font-weight: 600;
+  font-size: clamp(13.5px, 1.85vh, 16.5px);
+  line-height: 1.48;
+  color: #451a03;
+  font-weight: 700;
 }
 
-/* Dual Platform Cards */
+/* 3-Column Platform Cards */
 .portal-cards-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(10px, 1.4vw, 16px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1.1vw, 14px);
   text-align: left;
-  margin-bottom: clamp(6px, 1.05vh, 14px);
+  margin-bottom: clamp(6px, 1vh, 13px);
 }
 
 .portal-platform-card {
-  border-radius: clamp(16px, 2.2vh, 24px);
-  padding: clamp(11px, 1.7vh, 20px) clamp(14px, 1.8vw, 20px);
+  border-radius: clamp(15px, 2vh, 22px);
+  padding: clamp(9px, 1.4vh, 18px) clamp(11px, 1.25vw, 17px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: clamp(8px, 1.2vh, 14px);
+  gap: clamp(6px, 1vh, 12px);
 }
 
 .portal-platform-card--live {
@@ -1121,28 +1130,36 @@ input.portal-fact-jump {
   color: #111214;
 }
 
+.portal-platform-card--netwatch {
+  background: #f0fdfa;
+  border: 2px solid #99f6e4;
+  box-shadow: 0 12px 26px rgba(13, 148, 136, 0.1);
+  color: #111214;
+}
+
 .portal-card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: clamp(5px, 0.85vh, 10px);
+  gap: 6px;
+  margin-bottom: clamp(4px, 0.75vh, 9px);
 }
 
 .portal-card-identity {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
+  min-width: 0;
 }
 
 .portal-card-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: clamp(32px, 4.1vh, 42px);
-  height: clamp(32px, 4.1vh, 42px);
-  border-radius: 12px;
-  font-size: clamp(15px, 1.9vh, 19px);
+  width: clamp(30px, 3.8vh, 40px);
+  height: clamp(30px, 3.8vh, 40px);
+  border-radius: 11px;
+  font-size: clamp(14px, 1.8vh, 18px);
   font-weight: 900;
   flex-shrink: 0;
 }
@@ -1157,8 +1174,13 @@ input.portal-fact-jump {
   color: #FFFFFF;
 }
 
+.portal-card-icon--netwatch {
+  background: #0d9488;
+  color: #FFFFFF;
+}
+
 .portal-card-title {
-  font-size: clamp(15px, 1.95vh, 19px);
+  font-size: clamp(13.5px, 1.75vh, 17px);
   font-weight: 900;
   line-height: 1.15;
 }
@@ -1167,19 +1189,21 @@ input.portal-fact-jump {
 .portal-card-title--dark { color: #111214; }
 
 .portal-card-sub {
-  font-size: clamp(10.5px, 1.25vh, 12px);
+  font-size: clamp(10px, 1.2vh, 11.5px);
   font-weight: 800;
 }
 
 .portal-card-sub--live { color: #FFFC00; }
 .portal-card-sub--book { color: #0284c7; }
+.portal-card-sub--netwatch { color: #0f766e; }
 
 .portal-card-badge {
-  padding: 3px 9px;
+  padding: 3px 8px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 900;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .portal-card-badge--live {
@@ -1192,9 +1216,14 @@ input.portal-fact-jump {
   color: #0284c7;
 }
 
+.portal-card-badge--netwatch {
+  background: rgba(13, 148, 136, 0.15);
+  color: #0f766e;
+}
+
 .portal-card-desc {
-  font-size: clamp(11.5px, 1.45vh, 13px);
-  line-height: 1.42;
+  font-size: clamp(11px, 1.35vh, 12.5px);
+  line-height: 1.38;
   margin: 0;
 }
 
@@ -1204,7 +1233,7 @@ input.portal-fact-jump {
 .portal-card-actions {
   display: flex;
   flex-direction: column;
-  gap: clamp(6px, 0.8vh, 9px);
+  gap: clamp(5px, 0.7vh, 8px);
 }
 
 .portal-cta-btn {
@@ -1217,8 +1246,11 @@ input.portal-fact-jump {
   border: none;
   cursor: pointer;
   font-weight: 900;
-  font-size: clamp(12px, 1.5vh, 14px);
-  padding: clamp(8px, 1.15vh, 12px) 14px;
+  font-size: clamp(11px, 1.38vh, 13px);
+  padding: clamp(7px, 1vh, 11px) 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .portal-cta-btn--live {
@@ -1233,12 +1265,22 @@ input.portal-fact-jump {
   box-shadow: 0 8px 18px rgba(15, 173, 255, 0.3);
 }
 
+.portal-cta-btn--netwatch {
+  background: #0d9488;
+  color: #FFFFFF;
+  box-shadow: 0 8px 18px rgba(13, 148, 136, 0.28);
+}
+
+.portal-cta-btn--netwatch:hover {
+  background: #0f766e;
+}
+
 .portal-cta-btn--apk {
   background: #111214;
   color: #FFFFFF;
   font-weight: 800;
-  font-size: clamp(11px, 1.35vh, 13px);
-  padding: clamp(7px, 0.95vh, 10px) 14px;
+  font-size: clamp(10.5px, 1.25vh, 12px);
+  padding: clamp(6px, 0.85vh, 9px) 10px;
 }
 
 /* Bottom 5-Icon Nav */
@@ -1273,6 +1315,11 @@ input.portal-fact-jump {
   border-radius: 999px;
   padding: 3px 0;
   color: #111214;
+  font-weight: 900;
+}
+
+.portal-nav-item--netwatch {
+  color: #0f766e;
   font-weight: 900;
 }
 

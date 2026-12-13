@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MüzikCanlı TR — Bağış & Tam Versiyon Şarkı Yayın Platformu</title>
-  <link rel="stylesheet" href="style.css?v=12" />
+  <link rel="stylesheet" href="style.css?v=13" />
   <link rel="stylesheet" href="/portal-tools.css" />
 </head>
 <body>
@@ -185,7 +185,7 @@
         <div id="portal-fact-text" class="portal-fact-text"></div>
       </div>
 
-      <!-- KEŞFET TARZI ÇİFT PLATFORM KARTLARI -->
+      <!-- KEŞFET TARZI 3'LÜ PLATFORM KARTLARI -->
       <div class="portal-cards-grid">
         <!-- KART 1: CANLI YAYIN PLATFORMU -->
         <div class="portal-platform-card portal-platform-card--live">
@@ -251,6 +251,43 @@
             </a>
           </div>
         </div>
+
+        <!-- KART 3: AĞ İZLEYİCİ -->
+        <div class="portal-platform-card portal-platform-card--netwatch">
+          <div>
+            <div class="portal-card-head">
+              <div class="portal-card-identity">
+                <span class="portal-card-icon portal-card-icon--netwatch">📡</span>
+                <div>
+                  <div id="portal-i18n-netwatch-title" class="portal-card-title portal-card-title--dark">Ağ İzleyici</div>
+                  <div id="portal-i18n-netwatch-sub" class="portal-card-sub portal-card-sub--netwatch">Ana Modem &amp; Router Takibi</div>
+                </div>
+              </div>
+              <span id="portal-i18n-netwatch-badge" class="portal-card-badge portal-card-badge--netwatch">CANLI AĞ</span>
+            </div>
+            <p id="portal-i18n-netwatch-desc" class="portal-card-desc portal-card-desc--dark">
+              Ana modem ve router’a bağlı cihazları canlı izle, veri kullanımını takip et, yabancı cihaz uyarısı al ve anında izin ver veya engelle!
+            </p>
+          </div>
+          <div class="portal-card-actions">
+            <button
+              id="portal-i18n-netwatch-web-btn"
+              class="portal-cta-btn portal-cta-btn--netwatch"
+              type="button"
+              onclick="window.PortalTools && window.PortalTools.open('netwatch')"
+            >
+              🌐 Ağ İzleyici Web Girişi
+            </button>
+            <a
+              id="portal-i18n-netwatch-apk-btn"
+              class="portal-cta-btn portal-cta-btn--apk"
+              href="/downloads/Ag-Izleyici.apk"
+              download="Ag-Izleyici.apk"
+            >
+              📱 Android APK İndir (Ag-Izleyici.apk)
+            </a>
+          </div>
+        </div>
       </div>
 
       <!-- 5 İKONLU ALT GEZİNTİ ÇUBUĞU -->
@@ -267,8 +304,8 @@
         <a href="/kitabim/" class="portal-nav-item">
           <span class="portal-nav-icon">📚</span><span id="portal-nav-book">Kitap</span>
         </a>
-        <button type="button" class="portal-nav-item" onclick="var t=document.getElementById('portal-special-days-toggle'); if(t) t.click();">
-          <span class="portal-nav-icon">📅</span><span id="portal-nav-special">Özel</span>
+        <button type="button" class="portal-nav-item portal-nav-item--netwatch" onclick="window.PortalTools && window.PortalTools.open('netwatch');">
+          <span class="portal-nav-icon">📡</span><span id="portal-nav-netwatch">Ağ İzle</span>
         </button>
       </div>
     </div>
@@ -519,7 +556,13 @@
           bookDesc: '2.500+ kitap, 16 doğal sesli anlatıcı, canlı söz takibi, 2–5 dk eğitim videoları, 134 tema ve çevrimdışı okuma deneyimi!',
           bookWebBtn: '🌐 Kitap Uygulaması Web Girişi',
           bookApkBtn: '📱 Android APK İndir (Kitabim-Burada.apk)',
-          nav: ['Portal', 'Canlı', 'Saat', 'Kitap', 'Özel'],
+          netwatchTitle: 'Ağ İzleyici',
+          netwatchSub: 'Ana Modem & Router Takibi',
+          netwatchBadge: 'CANLI AĞ',
+          netwatchDesc: 'Ana modem ve router’a bağlı cihazları canlı izle, veri kullanımını takip et, yabancı cihaz uyarısı al ve anında izin ver veya engelle!',
+          netwatchWebBtn: '🌐 Ağ İzleyici Web Girişi',
+          netwatchApkBtn: '📱 Android APK İndir (Ag-Izleyici.apk)',
+          nav: ['Portal', 'Canlı', 'Saat', 'Kitap', 'Ağ İzle'],
           themes: { yellow: '🎨 Sarı Klasik', night: '🌑 Gece Siyahı', ocean: '🌊 Okyanus Mavisi', emerald: '🌿 Zümrüt Yeşili', sunset: '🌅 Gün Batımı', lavender: '💜 Lavanta Moru' }
         },
         en: {
@@ -548,7 +591,13 @@
           bookDesc: '2,500+ books, 16 natural voice narrators, live text sync, 2–5 min educational videos, 134 themes, and offline reading!',
           bookWebBtn: '🌐 Book App Web Login',
           bookApkBtn: '📱 Download Android APK (Kitabim-Burada.apk)',
-          nav: ['Portal', 'Live', 'Clock', 'Books', 'Days'],
+          netwatchTitle: 'Network Monitor',
+          netwatchSub: 'Main Modem & Router Tracker',
+          netwatchBadge: 'LIVE NET',
+          netwatchDesc: 'Monitor devices on your modem & router live, track data usage, get unknown-device alerts, and allow or block instantly!',
+          netwatchWebBtn: '🌐 Network Monitor Web Login',
+          netwatchApkBtn: '📱 Download Android APK (Ag-Izleyici.apk)',
+          nav: ['Portal', 'Live', 'Clock', 'Books', 'NetWatch'],
           themes: { yellow: '🎨 Classic Yellow', night: '🌑 Midnight Black', ocean: '🌊 Ocean Blue', emerald: '🌿 Emerald Green', sunset: '🌅 Sunset', lavender: '💜 Lavender Purple' }
         },
         de: {
@@ -577,7 +626,13 @@
           bookDesc: '2.500+ Bücher, 16 natürliche Sprecher, Live-Textverfolgung, 2–5 Min. Lernvideos, 134 Themen und Offline-Lesen!',
           bookWebBtn: '🌐 Bücher-App Web-Login',
           bookApkBtn: '📱 Android APK herunterladen (Kitabim-Burada.apk)',
-          nav: ['Portal', 'Live', 'Uhr', 'Bücher', 'Tage'],
+          netwatchTitle: 'Netzwerk-Monitor',
+          netwatchSub: 'Modem & Router Überwachung',
+          netwatchBadge: 'LIVE NETZ',
+          netwatchDesc: 'Überwache Geräte am Modem & Router live, sieh Datenverbrauch, erhalte Warnungen und sperre oder erlaube sofort!',
+          netwatchWebBtn: '🌐 Netzwerk-Monitor Web-Login',
+          netwatchApkBtn: '📱 Android APK herunterladen (Ag-Izleyici.apk)',
+          nav: ['Portal', 'Live', 'Uhr', 'Bücher', 'Netz'],
           themes: { yellow: '🎨 Klassisch Gelb', night: '🌑 Nachtschwarz', ocean: '🌊 Ozeanblau', emerald: '🌿 Smaragdgrün', sunset: '🌅 Sonnenuntergang', lavender: '💜 Lavendel' }
         },
         fr: {
@@ -606,7 +661,13 @@
           bookDesc: '2 500+ livres, 16 narrateurs naturels, suivi du texte en direct, vidéos éducatives de 2 à 5 min et lecture hors ligne !',
           bookWebBtn: '🌐 Connexion Web Livres',
           bookApkBtn: '📱 Télécharger APK Android (Kitabim-Burada.apk)',
-          nav: ['Portail', 'Direct', 'Horloge', 'Livres', 'Jours'],
+          netwatchTitle: 'Moniteur Réseau',
+          netwatchSub: 'Suivi Modem & Routeur',
+          netwatchBadge: 'RÉSEAU LIVE',
+          netwatchDesc: 'Surveillez les appareils connectés en direct, suivez la consommation de données et autorisez ou bloquez instantanément !',
+          netwatchWebBtn: '🌐 Accès Web Moniteur Réseau',
+          netwatchApkBtn: '📱 Télécharger APK Android (Ag-Izleyici.apk)',
+          nav: ['Portail', 'Direct', 'Horloge', 'Livres', 'Réseau'],
           themes: { yellow: '🎨 Jaune Classique', night: '🌑 Noir Nuit', ocean: '🌊 Bleu Océan', emerald: '🌿 Vert Émeraude', sunset: '🌅 Coucher de Soleil', lavender: '💜 Lavande' }
         },
         es: {
@@ -635,7 +696,13 @@
           bookDesc: '¡2.500+ libros, 16 narradores naturales, seguimiento de texto en vivo, videos educativos y lectura sin conexión!',
           bookWebBtn: '🌐 Acceso Web de Libros',
           bookApkBtn: '📱 Descargar APK Android (Kitabim-Burada.apk)',
-          nav: ['Portal', 'Vivo', 'Reloj', 'Libros', 'Días'],
+          netwatchTitle: 'Monitor de Red',
+          netwatchSub: 'Control de Módem y Router',
+          netwatchBadge: 'RED EN VIVO',
+          netwatchDesc: 'Supervisa los dispositivos conectados en vivo, controla el consumo de datos y permite o bloquea al instante.',
+          netwatchWebBtn: '🌐 Acceso Web Monitor de Red',
+          netwatchApkBtn: '📱 Descargar APK Android (Ag-Izleyici.apk)',
+          nav: ['Portal', 'Vivo', 'Reloj', 'Libros', 'Red'],
           themes: { yellow: '🎨 Amarillo Clásico', night: '🌑 Negro Noche', ocean: '🌊 Azul Océano', emerald: '🌿 Verde Esmeralda', sunset: '🌅 Atardecer', lavender: '💜 Lavanda' }
         },
         ar: {
@@ -664,7 +731,13 @@
           bookDesc: 'أكثر من 2,500 كتاب، 16 راوياً صوتياً طبيعياً، تتبع مباشر للنص، فيديوهات تعليمية وقراءة دون إنترنت!',
           bookWebBtn: '🌐 دخول تطبيق الكتب',
           bookApkBtn: '📱 تحميل تطبيق أندرويد (Kitabim-Burada.apk)',
-          nav: ['البوابة', 'مباشر', 'الساعة', 'الكتب', 'أيام'],
+          netwatchTitle: 'مراقب الشبكة',
+          netwatchSub: 'تتبع المودم والراوتر',
+          netwatchBadge: 'شبكة حية',
+          netwatchDesc: 'راقب الأجهزة المتصلة بالمودم والراوتر مباشرة، وتابع استهلاك البيانات واسمح أو احظر فوراً!',
+          netwatchWebBtn: '🌐 دخول مراقب الشبكة',
+          netwatchApkBtn: '📱 تحميل تطبيق أندرويد (Ag-Izleyici.apk)',
+          nav: ['البوابة', 'مباشر', 'الساعة', 'الكتب', 'الشبكة'],
           themes: { yellow: '🎨 أصفر كلاسيكي', night: '🌑 أسود ليلي', ocean: '🌊 أزرق محيطي', emerald: '🌿 أخضر زمردي', sunset: '🌅 غروب الشمس', lavender: '💜 بنفسجي لافندر' }
         },
         ru: {
@@ -693,7 +766,13 @@
           bookDesc: '2 500+ книг, 16 естественных дикторов, синхронизация текста, обучающие видео и чтение офлайн!',
           bookWebBtn: '🌐 Веб-вход в книги',
           bookApkBtn: '📱 Скачать Android APK (Kitabim-Burada.apk)',
-          nav: ['Портал', 'Эфир', 'Часы', 'Книги', 'Дни'],
+          netwatchTitle: 'Монитор сети',
+          netwatchSub: 'Контроль модема и роутера',
+          netwatchBadge: 'СЕТЬ LIVE',
+          netwatchDesc: 'Отслеживайте устройства в сети в реальном времени, трафик, уведомления и мгновенную блокировку!',
+          netwatchWebBtn: '🌐 Веб-вход в Монитор сети',
+          netwatchApkBtn: '📱 Скачать Android APK (Ag-Izleyici.apk)',
+          nav: ['Портал', 'Эфир', 'Часы', 'Книги', 'Сеть'],
           themes: { yellow: '🎨 Классик жёлтый', night: '🌑 Ночной чёрный', ocean: '🌊 Океан синий', emerald: '🌿 Изумрудный', sunset: '🌅 Закат', lavender: '💜 Лаванда' }
         },
         ja: {
@@ -722,7 +801,13 @@
           bookDesc: '2,500冊以上の本、16種類の自然な音声読み上げ、学習動画、オフライン読書に対応！',
           bookWebBtn: '🌐 読書アプリ Webログイン',
           bookApkBtn: '📱 Android APK ダウンロード (Kitabim-Burada.apk)',
-          nav: ['ホーム', 'ライブ', '時計', '本', '記念日'],
+          netwatchTitle: 'ネットワーク監視',
+          netwatchSub: 'モデム＆ルーター監視',
+          netwatchBadge: 'ライブ網',
+          netwatchDesc: 'モデムやルーターの接続端末をリアルタイム監視し、通信量確認や即時許可・ブロックが可能！',
+          netwatchWebBtn: '🌐 ネットワーク監視 Webログイン',
+          netwatchApkBtn: '📱 Android APK ダウンロード (Ag-Izleyici.apk)',
+          nav: ['ホーム', 'ライブ', '時計', '本', 'ネット'],
           themes: { yellow: '🎨 クラシックイエロー', night: '🌑 ミッドナイト', ocean: '🌊 オーシャンブルー', emerald: '🌿 エメラルド', sunset: '🌅 サンセット', lavender: '💜 ラベンダー' }
         }
       };
@@ -782,8 +867,30 @@
       var factsList = Array.isArray(window.PORTAL_FACTS) ? window.PORTAL_FACTS : [];
       var currentFactIndex = 0;
       var factTranslateCache = {};
+      function pickRandomFactIndex(excludeIdx) {
+        if (factsList.length <= 1) return 0;
+        var nextIdx = Math.floor(Math.random() * factsList.length);
+        if (nextIdx === excludeIdx) {
+          nextIdx = (nextIdx + 1 + Math.floor(Math.random() * (factsList.length - 1))) % factsList.length;
+        }
+        return nextIdx;
+      }
+      function saveLastFactIndex(idx) {
+        try { sessionStorage.setItem('portal_last_fact_idx', String(idx)); } catch (e) {}
+        try { localStorage.setItem('portal_last_fact_idx', String(idx)); } catch (e) {}
+      }
       if (factsList.length > 0) {
-        currentFactIndex = (today.getDate() + today.getMonth() * 31) % factsList.length;
+        var lastFactIdx = -1;
+        try {
+          var savedLast = sessionStorage.getItem('portal_last_fact_idx');
+          if (savedLast === null) savedLast = localStorage.getItem('portal_last_fact_idx');
+          if (savedLast !== null) {
+            var parsedLast = parseInt(savedLast, 10);
+            if (!isNaN(parsedLast)) lastFactIdx = parsedLast;
+          }
+        } catch (e) {}
+        currentFactIndex = pickRandomFactIndex(lastFactIdx);
+        saveLastFactIndex(currentFactIndex);
       }
 
       function translateFactText(text, targetLang) {
@@ -817,6 +924,7 @@
         if (!factsList.length) return;
         if (currentFactIndex < 0) currentFactIndex = factsList.length - 1;
         if (currentFactIndex >= factsList.length) currentFactIndex = 0;
+        saveLastFactIndex(currentFactIndex);
         var item = factsList[currentFactIndex];
         var headEl = document.getElementById('portal-fact-heading');
         var catEl = document.getElementById('portal-fact-category');
@@ -866,11 +974,17 @@
           'portal-i18n-book-desc': tr.bookDesc,
           'portal-i18n-book-web-btn': tr.bookWebBtn,
           'portal-i18n-book-apk-btn': tr.bookApkBtn,
+          'portal-i18n-netwatch-title': tr.netwatchTitle,
+          'portal-i18n-netwatch-sub': tr.netwatchSub,
+          'portal-i18n-netwatch-badge': tr.netwatchBadge,
+          'portal-i18n-netwatch-desc': tr.netwatchDesc,
+          'portal-i18n-netwatch-web-btn': tr.netwatchWebBtn,
+          'portal-i18n-netwatch-apk-btn': tr.netwatchApkBtn,
           'portal-nav-portal': tr.nav[0],
           'portal-nav-live': tr.nav[1],
           'portal-nav-clock': tr.nav[2],
           'portal-nav-book': tr.nav[3],
-          'portal-nav-special': tr.nav[4]
+          'portal-nav-netwatch': tr.nav[4]
         };
         Object.keys(map).forEach(function (id) {
           var el = document.getElementById(id);
