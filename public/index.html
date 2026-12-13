@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MüzikCanlı TR — Bağış & Tam Versiyon Şarkı Yayın Platformu</title>
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="style.css?v=12" />
+  <link rel="stylesheet" href="/portal-tools.css" />
 </head>
 <body>
   <!-- SOL ÜSTTE SABİT TÜRK BAYRAĞI -->
@@ -43,27 +44,51 @@
   <div id="toast-container" class="toast-container"></div>
 
   <!-- 0. HOŞGELDİNİZ — PLATFORM SEÇİM EKRANI (Canlı Yayın + Kitap Uygulaması) -->
-  <div id="welcome-portal" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:radial-gradient(circle at 12% 10%, rgba(255,255,255,0.45), transparent 38%), radial-gradient(circle at 88% 85%, rgba(15,173,255,0.22), transparent 42%), #FFFC00;box-sizing:border-box;transition:background 0.25s ease;">
-    <div id="portal-shell" style="width:100%;max-width:980px;background:#FFFFFF;border-radius:32px;padding:22px 22px 18px 22px;box-shadow:0 24px 60px rgba(0,0,0,0.22),0 4px 16px rgba(0,0,0,0.08);border:2px solid rgba(17,18,20,0.08);color:#111214;box-sizing:border-box;transition:background 0.25s ease,color 0.25s ease;">
+  <div id="welcome-portal" class="welcome-portal">
+    <!-- SOL DİKEY KARE ARAÇ DOCK'U -->
+    <nav id="portal-left-dock" class="portal-left-dock" aria-label="Portal Hızlı Araçları">
+      <button type="button" class="portal-dock-btn" data-tool="calculator" title="Hesap Makinesi" onclick="window.PortalTools && window.PortalTools.open('calculator')">
+        <span class="portal-dock-icon" aria-hidden="true">🧮</span>
+        <span class="portal-dock-label">Hesap</span>
+      </button>
+      <button type="button" class="portal-dock-btn" data-tool="calendar" title="Takvim" onclick="window.PortalTools && window.PortalTools.open('calendar')">
+        <span class="portal-dock-icon" aria-hidden="true">📅</span>
+        <span class="portal-dock-label">Takvim</span>
+      </button>
+      <button type="button" class="portal-dock-btn" data-tool="notes" title="Not Defteri" onclick="window.PortalTools && window.PortalTools.open('notes')">
+        <span class="portal-dock-icon" aria-hidden="true">📝</span>
+        <span class="portal-dock-label">Notlar</span>
+      </button>
+      <button type="button" class="portal-dock-btn" data-tool="stopwatch" title="Kronometre & Sayaç" onclick="window.PortalTools && window.PortalTools.open('stopwatch')">
+        <span class="portal-dock-icon" aria-hidden="true">⏱️</span>
+        <span class="portal-dock-label">Sayaç</span>
+      </button>
+      <button type="button" class="portal-dock-btn portal-dock-btn--netwatch" data-tool="netwatch" title="Ağ İzleyici — Cihaz Tespit & Kontrol" onclick="window.PortalTools && window.PortalTools.open('netwatch')">
+        <span class="portal-dock-icon" aria-hidden="true">📡</span>
+        <span class="portal-dock-label">Ağ İzle</span>
+      </button>
+    </nav>
+
+    <div id="portal-shell" class="portal-shell">
       <!-- ÜST ARAÇ ÇUBUĞU (Ülke + Bayrak + Tema + Dil + 22 Özel Gün) -->
-      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-bottom:14px;border-bottom:1px solid #eef0f3;margin-bottom:16px;">
-        <div style="display:flex;align-items:center;gap:10px;">
-          <div id="portal-brand-badge" style="width:38px;height:38px;border-radius:50%;background:#FFFC00;border:2px solid #111214;display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;box-shadow:0 4px 10px rgba(0,0,0,0.1);">🎵</div>
-          <div style="text-align:left;">
-            <div id="portal-i18n-welcome" style="font-size:16px;font-weight:900;color:#111214;letter-spacing:-0.02em;line-height:1.1;">Hoşgeldiniz</div>
-            <div id="portal-i18n-subtitle" style="font-size:11px;font-weight:700;color:#64748b;">Canlı Yayın &amp; Sesli Kütüphane</div>
+      <div class="portal-topbar">
+        <div class="portal-brand">
+          <div id="portal-brand-badge" class="portal-brand-badge">🎵</div>
+          <div class="portal-brand-text">
+            <div id="portal-i18n-welcome" class="portal-welcome-title">Hoşgeldiniz</div>
+            <div id="portal-i18n-subtitle" class="portal-welcome-subtitle">Canlı Yayın &amp; Sesli Kütüphane</div>
           </div>
         </div>
 
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div id="portal-country-pill" style="display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:#f1f5f9;border:1px solid #e2e8f0;font-size:12px;font-weight:800;color:#111214;">
-            <span id="portal-country-flag" style="display:inline-flex;align-items:center;"></span>
+        <div class="portal-controls">
+          <div id="portal-country-pill" class="portal-pill">
+            <span id="portal-country-flag" class="portal-country-flag"></span>
             <span id="portal-country-name">Türkiye</span>
           </div>
           <select
             id="portal-theme-select"
+            class="portal-select"
             aria-label="Tema Seçimi"
-            style="padding:7px 11px;border-radius:999px;background:#f1f5f9;border:1px solid #e2e8f0;font-size:12px;font-weight:800;color:#111214;cursor:pointer;outline:none;"
           >
             <option value="yellow">🎨 Sarı Klasik</option>
             <option value="night">🌑 Gece Siyahı</option>
@@ -74,8 +99,8 @@
           </select>
           <select
             id="portal-lang-select"
+            class="portal-select"
             aria-label="Dil Seçimi"
-            style="padding:7px 11px;border-radius:999px;background:#f1f5f9;border:1px solid #e2e8f0;font-size:12px;font-weight:800;color:#111214;cursor:pointer;outline:none;"
           >
             <option value="tr">🇹🇷 Türkçe</option>
             <option value="en">🇬🇧 English</option>
@@ -88,9 +113,9 @@
           </select>
           <button
             id="portal-special-days-toggle"
+            class="portal-special-btn"
             type="button"
             aria-expanded="false"
-            style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:#111214;border:none;color:#FFFC00;font-size:12px;font-weight:800;cursor:pointer;"
           >
             📅 Tüm Özel Günler (22) ▾
           </button>
@@ -98,93 +123,93 @@
       </div>
 
       <!-- HİKAYELER ŞERİDİ (Varsayılan Gizli) -->
-      <div id="portal-stories-wrap" style="display:none;margin-bottom:16px;text-align:left;">
-        <div style="font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:8px;">Özel Günler &amp; Anmalar</div>
-        <div id="portal-stories-strip" style="display:flex;gap:12px;overflow-x:auto;padding:4px 2px 8px 2px;scrollbar-width:thin;"></div>
+      <div id="portal-stories-wrap" class="portal-stories-wrap" style="display:none;">
+        <div class="portal-stories-heading">Özel Günler &amp; Anmalar</div>
+        <div id="portal-stories-strip" class="portal-stories-strip"></div>
       </div>
 
       <!-- GÜNÜN ÖZEL GÜNÜ VURGUSU + AÇILIR 22 ÖZEL GÜN PANELİ -->
-      <div id="portal-today-special" style="display:none;margin:0 auto 14px auto;padding:12px 16px;border-radius:18px;background:linear-gradient(135deg,#111214,#1f232c);border:2px solid #FFFC00;color:#FFFFFF;text-align:left;"></div>
-      <div id="portal-special-days-panel" style="display:none;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:0 auto 16px auto;text-align:left;max-height:240px;overflow-y:auto;padding:12px;border-radius:20px;background:#111214;border:1px solid #262932;"></div>
+      <div id="portal-today-special" class="portal-today-special" style="display:none;"></div>
+      <div id="portal-special-days-panel" class="portal-special-days-panel" style="display:none;"></div>
 
       <!-- ŞIK KOYU FLİP SAAT PANELİ + CANLI TARİH -->
-      <div id="portal-clock-panel" style="background:#111214;border-radius:24px;padding:20px 16px 18px 16px;margin-bottom:16px;display:flex;flex-direction:column;align-items:center;gap:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.06),0 12px 28px rgba(17,18,20,0.18);">
-        <div style="display:flex;align-items:center;justify-content:center;gap:14px;" aria-label="Canlı Saat">
-          <div style="position:relative;width:112px;height:112px;border-radius:18px;background:linear-gradient(180deg,#1a1c22 0%,#121317 49.5%,#0a0b0e 50.5%,#13151a 100%);border:1px solid #272b35;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 26px rgba(0,0,0,0.7),inset 0 1px 0 rgba(255,255,255,0.07);overflow:hidden;">
-            <span id="flip-hour" style="font-family:system-ui,-apple-system,sans-serif;font-size:64px;font-weight:800;letter-spacing:-0.03em;color:#f4f4f5;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 6px rgba(0,0,0,0.6);">00</span>
-            <div style="position:absolute;left:0;right:0;top:50%;height:2px;background:#000000;opacity:0.92;box-shadow:0 1px 0 rgba(255,255,255,0.05);"></div>
+      <div id="portal-clock-panel" class="portal-clock-panel">
+        <div class="portal-flip-row" aria-label="Canlı Saat">
+          <div class="portal-flip-tile">
+            <span id="flip-hour" class="portal-flip-digit">00</span>
+            <div class="portal-flip-divider"></div>
           </div>
-          <div style="position:relative;width:112px;height:112px;border-radius:18px;background:linear-gradient(180deg,#1a1c22 0%,#121317 49.5%,#0a0b0e 50.5%,#13151a 100%);border:1px solid #272b35;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 26px rgba(0,0,0,0.7),inset 0 1px 0 rgba(255,255,255,0.07);overflow:hidden;">
-            <span id="flip-minute" style="font-family:system-ui,-apple-system,sans-serif;font-size:64px;font-weight:800;letter-spacing:-0.03em;color:#f4f4f5;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 6px rgba(0,0,0,0.6);">00</span>
-            <div style="position:absolute;left:0;right:0;top:50%;height:2px;background:#000000;opacity:0.92;box-shadow:0 1px 0 rgba(255,255,255,0.05);"></div>
+          <div class="portal-flip-tile">
+            <span id="flip-minute" class="portal-flip-digit">00</span>
+            <div class="portal-flip-divider"></div>
           </div>
         </div>
         <!-- Canlı Tarih -->
-        <div id="portal-live-date" style="font-size:14px;font-weight:800;color:#FFFC00;letter-spacing:0.01em;"></div>
+        <div id="portal-live-date" class="portal-live-date"></div>
       </div>
 
       <!-- AY EVRELERİ & DOLUNAY WIDGET'I -->
-      <div id="portal-moon-widget" style="background:#0f172a;border:1px solid rgba(255,255,255,0.12);border-radius:22px;padding:16px 18px;margin-bottom:16px;color:#f8fafc;text-align:left;box-shadow:0 10px 24px rgba(15,23,42,0.16);">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
-          <div style="display:flex;align-items:center;gap:12px;">
-            <div id="portal-moon-icon" style="width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.07);border:1px solid rgba(255,252,0,0.35);display:flex;align-items:center;justify-content:center;font-size:28px;">🌕</div>
+      <div id="portal-moon-widget" class="portal-moon-widget">
+        <div class="portal-moon-head">
+          <div class="portal-moon-main">
+            <div id="portal-moon-icon" class="portal-moon-icon">🌕</div>
             <div>
-              <div id="portal-moon-title" style="font-size:12px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;">Ay Evreleri &amp; Dolunay</div>
-              <div id="portal-moon-phase-name" style="font-size:17px;font-weight:900;color:#FFFC00;">Dolunay</div>
+              <div id="portal-moon-title" class="portal-moon-title">Ay Evreleri &amp; Dolunay</div>
+              <div id="portal-moon-phase-name" class="portal-moon-phase-name">Dolunay</div>
             </div>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:800;">
-            <span id="portal-moon-illum" style="padding:5px 10px;border-radius:999px;background:rgba(255,255,255,0.08);color:#e2e8f0;">%0</span>
-            <span id="portal-moon-age" style="padding:5px 10px;border-radius:999px;background:rgba(255,255,255,0.08);color:#e2e8f0;">0.0 / 29.5</span>
-            <span id="portal-moon-next-full" style="padding:5px 10px;border-radius:999px;background:rgba(255,252,0,0.16);border:1px solid rgba(255,252,0,0.4);color:#FFFC00;">🌕 0 gün</span>
+          <div class="portal-moon-pills">
+            <span id="portal-moon-illum" class="portal-moon-pill">%0</span>
+            <span id="portal-moon-age" class="portal-moon-pill">0.0 / 29.5</span>
+            <span id="portal-moon-next-full" class="portal-moon-pill portal-moon-pill--accent">🌕 0 gün</span>
           </div>
         </div>
-        <div id="portal-moon-strip" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;"></div>
+        <div id="portal-moon-strip" class="portal-moon-strip"></div>
       </div>
 
       <!-- 500 DEĞİŞİK BİLGİ KARTI (Biliyor muydunuz?) -->
-      <div id="portal-facts-card" style="background:#f8fafc;border:2px solid #e2e8f0;border-radius:22px;padding:16px 18px;margin-bottom:16px;color:#111214;text-align:left;">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span id="portal-fact-heading" style="font-size:14px;font-weight:900;color:#111214;">💡 Biliyor muydunuz? (1 / 500)</span>
-            <span id="portal-fact-category" style="padding:3px 10px;border-radius:999px;background:#111214;color:#FFFC00;font-size:11px;font-weight:800;">Uzay</span>
+      <div id="portal-facts-card" class="portal-facts-card">
+        <div class="portal-facts-head">
+          <div class="portal-facts-title-group">
+            <span id="portal-fact-heading" class="portal-fact-heading">💡 Biliyor muydunuz? (1 / 500)</span>
+            <span id="portal-fact-category" class="portal-fact-category">Uzay</span>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <input id="portal-fact-jump" type="number" min="1" max="500" value="1" aria-label="Bilgi Numarası" style="width:62px;padding:5px 8px;border-radius:999px;border:1px solid #cbd5e1;font-size:12px;font-weight:800;text-align:center;color:#111214;background:#ffffff;" />
-            <button id="portal-fact-prev" type="button" style="padding:5px 10px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#111214;font-size:11px;font-weight:800;cursor:pointer;">◀ Önceki</button>
-            <button id="portal-fact-next" type="button" style="padding:5px 10px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#111214;font-size:11px;font-weight:800;cursor:pointer;">Sonraki ▶</button>
-            <button id="portal-fact-rand" type="button" style="padding:5px 10px;border-radius:999px;border:none;background:#111214;color:#FFFC00;font-size:11px;font-weight:800;cursor:pointer;">🎲 Rastgele</button>
-            <button id="portal-fact-translate" type="button" style="display:none;padding:5px 10px;border-radius:999px;border:none;background:#0FADFF;color:#ffffff;font-size:11px;font-weight:800;cursor:pointer;">🌐 Çevir</button>
+          <div class="portal-facts-actions">
+            <input id="portal-fact-jump" class="portal-fact-jump" type="number" min="1" max="500" value="1" aria-label="Bilgi Numarası" />
+            <button id="portal-fact-prev" class="portal-fact-btn" type="button">◀ Önceki</button>
+            <button id="portal-fact-next" class="portal-fact-btn" type="button">Sonraki ▶</button>
+            <button id="portal-fact-rand" class="portal-fact-btn portal-fact-btn--dark" type="button">🎲 Rastgele</button>
+            <button id="portal-fact-translate" class="portal-fact-btn portal-fact-btn--blue" type="button" style="display:none;">🌐 Çevir</button>
           </div>
         </div>
-        <div id="portal-fact-text" style="font-size:14px;line-height:1.6;color:#1e293b;font-weight:600;"></div>
+        <div id="portal-fact-text" class="portal-fact-text"></div>
       </div>
 
       <!-- KEŞFET TARZI ÇİFT PLATFORM KARTLARI -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;text-align:left;margin-bottom:18px;">
+      <div class="portal-cards-grid">
         <!-- KART 1: CANLI YAYIN PLATFORMU -->
-        <div style="background:#111214;border-radius:24px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;box-shadow:0 14px 30px rgba(17,18,20,0.16);color:#FFFFFF;">
+        <div class="portal-platform-card portal-platform-card--live">
           <div>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <span style="display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:14px;background:#FFFC00;color:#111214;font-size:18px;font-weight:900;">▶</span>
+            <div class="portal-card-head">
+              <div class="portal-card-identity">
+                <span class="portal-card-icon portal-card-icon--live">▶</span>
                 <div>
-                  <div id="portal-i18n-live-title" style="font-size:19px;font-weight:900;color:#FFFFFF;line-height:1.15;">Canlı Yayın Platformu</div>
-                  <div style="font-size:12px;color:#FFFC00;font-weight:800;">MüzikCanlı TR</div>
+                  <div id="portal-i18n-live-title" class="portal-card-title portal-card-title--light">Canlı Yayın Platformu</div>
+                  <div class="portal-card-sub portal-card-sub--live">MüzikCanlı TR</div>
                 </div>
               </div>
-              <span id="portal-i18n-live-badge" style="padding:4px 10px;border-radius:999px;background:rgba(255,252,0,0.16);color:#FFFC00;font-size:10px;font-weight:900;">CANLI</span>
+              <span id="portal-i18n-live-badge" class="portal-card-badge portal-card-badge--live">CANLI</span>
             </div>
-            <p id="portal-i18n-live-desc" style="font-size:13px;color:#cbd5e1;line-height:1.55;margin:0;">
+            <p id="portal-i18n-live-desc" class="portal-card-desc portal-card-desc--light">
               Canlı müzik yayınlarına katıl, bağış yap, istediğin şarkının tam versiyonunu canlı yayında dinle veya kendi yayınını başlat!
             </p>
           </div>
-          <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="portal-card-actions">
             <button
               id="portal-i18n-live-btn"
+              class="portal-cta-btn portal-cta-btn--live"
               type="button"
               onclick="document.getElementById('welcome-portal').style.display='none'; document.getElementById('auth-screen').classList.remove('hidden');"
-              style="width:100%;padding:13px 16px;border-radius:999px;border:none;background:#FFFC00;color:#111214;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 8px 20px rgba(255,252,0,0.28);"
             >
               🌐 Canlı Yayın Web Girişi
             </button>
@@ -192,35 +217,35 @@
         </div>
 
         <!-- KART 2: KİTABIM BURADA -->
-        <div style="background:#f8fafc;border:2px solid #e2e8f0;border-radius:24px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;box-shadow:0 12px 26px rgba(15,23,42,0.06);color:#111214;">
+        <div class="portal-platform-card portal-platform-card--book">
           <div>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <span style="display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:14px;background:#0FADFF;color:#FFFFFF;font-size:20px;">📚</span>
+            <div class="portal-card-head">
+              <div class="portal-card-identity">
+                <span class="portal-card-icon portal-card-icon--book">📚</span>
                 <div>
-                  <div id="portal-i18n-book-title" style="font-size:19px;font-weight:900;color:#111214;line-height:1.15;">Kitap Uygulaması</div>
-                  <div style="font-size:12px;color:#0284c7;font-weight:800;">Kitabım Burada</div>
+                  <div id="portal-i18n-book-title" class="portal-card-title portal-card-title--dark">Kitap Uygulaması</div>
+                  <div class="portal-card-sub portal-card-sub--book">Kitabım Burada</div>
                 </div>
               </div>
-              <span id="portal-i18n-book-badge" style="padding:4px 10px;border-radius:999px;background:rgba(15,173,255,0.14);color:#0284c7;font-size:10px;font-weight:900;">2.500+ KİTAP</span>
+              <span id="portal-i18n-book-badge" class="portal-card-badge portal-card-badge--book">2.500+ KİTAP</span>
             </div>
-            <p id="portal-i18n-book-desc" style="font-size:13px;color:#475569;line-height:1.55;margin:0;">
+            <p id="portal-i18n-book-desc" class="portal-card-desc portal-card-desc--dark">
               2.500+ kitap, 16 doğal sesli anlatıcı, canlı söz takibi, 2–5 dk eğitim videoları, 134 tema ve çevrimdışı okuma deneyimi!
             </p>
           </div>
-          <div style="display:flex;flex-direction:column;gap:9px;">
+          <div class="portal-card-actions">
             <a
               id="portal-i18n-book-web-btn"
+              class="portal-cta-btn portal-cta-btn--book"
               href="/kitabim/"
-              style="display:block;text-align:center;text-decoration:none;width:100%;box-sizing:border-box;padding:13px 16px;border-radius:999px;background:#0FADFF;color:#FFFFFF;font-weight:900;font-size:14px;box-shadow:0 8px 18px rgba(15,173,255,0.3);"
             >
               🌐 Kitap Uygulaması Web Girişi
             </a>
             <a
               id="portal-i18n-book-apk-btn"
+              class="portal-cta-btn portal-cta-btn--apk"
               href="/downloads/Kitabim-Burada.apk"
               download="Kitabim-Burada.apk"
-              style="display:block;text-align:center;text-decoration:none;width:100%;box-sizing:border-box;padding:11px 16px;border-radius:999px;background:#111214;color:#FFFFFF;font-weight:800;font-size:13px;"
             >
               📱 Android APK İndir (Kitabim-Burada.apk)
             </a>
@@ -229,21 +254,21 @@
       </div>
 
       <!-- 5 İKONLU ALT GEZİNTİ ÇUBUĞU -->
-      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding-top:12px;border-top:1px solid #eef0f3;text-align:center;">
-        <button type="button" onclick="window.scrollTo({top:0,behavior:'smooth'});" style="background:transparent;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;color:#111214;font-size:11px;font-weight:800;">
-          <span style="font-size:18px;">🏠</span><span id="portal-nav-portal">Portal</span>
+      <div class="portal-bottom-nav">
+        <button type="button" class="portal-nav-item" onclick="window.scrollTo({top:0,behavior:'smooth'});">
+          <span class="portal-nav-icon">🏠</span><span id="portal-nav-portal">Portal</span>
         </button>
-        <button type="button" onclick="document.getElementById('welcome-portal').style.display='none'; document.getElementById('auth-screen').classList.remove('hidden');" style="background:transparent;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;color:#111214;font-size:11px;font-weight:800;">
-          <span style="font-size:18px;">▶</span><span id="portal-nav-live">Canlı</span>
+        <button type="button" class="portal-nav-item" onclick="document.getElementById('welcome-portal').style.display='none'; document.getElementById('auth-screen').classList.remove('hidden');">
+          <span class="portal-nav-icon">▶</span><span id="portal-nav-live">Canlı</span>
         </button>
-        <button type="button" onclick="var c=document.getElementById('flip-hour'); if(c) c.scrollIntoView({behavior:'smooth',block:'center'});" style="background:#FFFC00;border:2px solid #111214;border-radius:999px;padding:4px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:#111214;font-size:11px;font-weight:900;">
-          <span style="font-size:16px;">🕒</span><span id="portal-nav-clock">Saat</span>
+        <button type="button" class="portal-nav-item portal-nav-item--clock" onclick="var c=document.getElementById('flip-hour'); if(c) c.scrollIntoView({behavior:'smooth',block:'center'});">
+          <span class="portal-nav-icon">🕒</span><span id="portal-nav-clock">Saat</span>
         </button>
-        <a href="/kitabim/" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:#111214;font-size:11px;font-weight:800;">
-          <span style="font-size:18px;">📚</span><span id="portal-nav-book">Kitap</span>
+        <a href="/kitabim/" class="portal-nav-item">
+          <span class="portal-nav-icon">📚</span><span id="portal-nav-book">Kitap</span>
         </a>
-        <button type="button" onclick="var t=document.getElementById('portal-special-days-toggle'); if(t) t.click();" style="background:transparent;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;color:#111214;font-size:11px;font-weight:800;">
-          <span style="font-size:18px;">📅</span><span id="portal-nav-special">Özel</span>
+        <button type="button" class="portal-nav-item" onclick="var t=document.getElementById('portal-special-days-toggle'); if(t) t.click();">
+          <span class="portal-nav-icon">📅</span><span id="portal-nav-special">Özel</span>
         </button>
       </div>
     </div>
@@ -744,9 +769,9 @@
             var border = active ? '1px solid #FFFC00' : (isFull ? '1px solid rgba(255,252,0,0.45)' : '1px solid rgba(255,255,255,0.08)');
             var col = active ? '#FFFC00' : '#cbd5e1';
             return (
-              '<div style="padding:7px 6px;border-radius:12px;background:' + bg + ';border:' + border + ';text-align:center;">' +
-              '<div style="font-size:18px;line-height:1.1;">' + ic + '</div>' +
-              '<div style="font-size:10px;font-weight:' + (active || isFull ? '900' : '700') + ';color:' + col + ';margin-top:3px;line-height:1.2;">' + tr.phases[idx] + '</div>' +
+              '<div class="portal-moon-item" style="background:' + bg + ';border:' + border + ';">' +
+              '<div class="portal-moon-item-icon">' + ic + '</div>' +
+              '<div class="portal-moon-item-label" style="font-weight:' + (active || isFull ? '900' : '700') + ';color:' + col + ';">' + tr.phases[idx] + '</div>' +
               '</div>'
             );
           }).join('');
@@ -1898,5 +1923,6 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="provinces.js?v=22"></script>
   <script src="app.js?v=22"></script>
+  <script src="/portal-tools.js"></script>
 </body>
 </html>
