@@ -823,9 +823,552 @@
   margin-top: 5px;
 }
 
+/* ==========================================================================
+   6. POMODORO (Pomodoro Sayacı)
+   ========================================================================== */
+.pt-pomo-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-bottom: 16px;
+}
+
+.pt-pomo-preset {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  padding: 8px 6px;
+  border-radius: 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  text-align: center;
+}
+
+.pt-pomo-preset:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.pt-pomo-preset.pt-active {
+  background: rgba(62, 166, 255, 0.18);
+  border-color: rgba(62, 166, 255, 0.55);
+  color: #ffffff;
+}
+
+.pt-pomo-ring-wrap {
+  position: relative;
+  width: 196px;
+  height: 196px;
+  margin: 4px auto 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pt-pomo-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.pt-pomo-track {
+  fill: #0d0f14;
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 10;
+}
+
+.pt-pomo-progress {
+  fill: none;
+  stroke: #ff6b6b;
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.25s linear, stroke 0.2s ease;
+}
+
+.pt-pomo-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.pt-pomo-time {
+  font-size: 2.35rem;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+}
+
+.pt-pomo-status {
+  margin-top: 5px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #9aa3b2;
+}
+
+.pt-pomo-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.pt-pomo-controls .pt-btn {
+  min-width: 108px;
+  padding: 9px 16px;
+  font-size: 0.88rem;
+}
+
+/* ==========================================================================
+   7. CONVERTER (Birim Çevirici)
+   ========================================================================== */
+.pt-conv-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.pt-conv-tab {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #9aa3b2;
+  padding: 8px 6px;
+  border-radius: 9px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.pt-conv-tab:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
+.pt-conv-tab.pt-active {
+  background: rgba(62, 166, 255, 0.18);
+  border-color: rgba(62, 166, 255, 0.55);
+  color: #ffffff;
+}
+
+.pt-conv-box {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.pt-conv-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.pt-conv-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #9aa3b2;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pt-conv-input {
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-conv-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.pt-conv-select {
+  cursor: pointer;
+}
+
+.pt-conv-swap {
+  height: 36px;
+  width: 38px;
+  padding: 0;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.pt-conv-result-card {
+  background: #0d0f14;
+  border: 1px solid rgba(62, 166, 255, 0.28);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+}
+
+.pt-conv-result-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #8b95a5;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.pt-conv-result-val {
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: #7cc4ff;
+  font-variant-numeric: tabular-nums;
+  margin: 6px 0 4px;
+  word-break: break-word;
+}
+
+.pt-conv-result-sub {
+  font-size: 0.78rem;
+  color: #9aa3b2;
+  margin-bottom: 10px;
+}
+
+.pt-conv-copy {
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   8. PASSWORD GENERATOR (Şifre Üretici)
+   ========================================================================== */
+.pt-pwd-display {
+  background: #0d0f14;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 14px 12px;
+  margin-bottom: 12px;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pt-pwd-value {
+  font-family: Consolas, Monaco, 'Courier New', monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.04em;
+  word-break: break-all;
+  text-align: center;
+  user-select: all;
+}
+
+.pt-pwd-strength {
+  margin-bottom: 14px;
+}
+
+.pt-pwd-str-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.76rem;
+  color: #9aa3b2;
+  margin-bottom: 6px;
+}
+
+.pt-pwd-str-track {
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.pt-pwd-str-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.pt-str-weak { color: #f87171; }
+.pt-pwd-str-fill.pt-str-weak { background: #ef4444; }
+.pt-str-mid { color: #fcd34d; }
+.pt-pwd-str-fill.pt-str-mid { background: #f59e0b; }
+.pt-str-strong { color: #60b8ff; }
+.pt-pwd-str-fill.pt-str-strong { background: #3ea6ff; }
+.pt-str-max { color: #34d399; }
+.pt-pwd-str-fill.pt-str-max { background: #10b981; }
+
+.pt-pwd-slider-box {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.pt-pwd-slider-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  color: #d1d5db;
+  margin-bottom: 8px;
+}
+
+.pt-pwd-slider-head strong { color: #7cc4ff; }
+
+.pt-pwd-range {
+  width: 100%;
+  accent-color: #3ea6ff;
+  cursor: pointer;
+}
+
+.pt-pwd-checks {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.pt-pwd-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.78rem;
+  color: #e2e8f0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.pt-pwd-check input {
+  accent-color: #3ea6ff;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.pt-pwd-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pt-pwd-actions .pt-btn {
+  padding: 10px 14px;
+  font-size: 0.88rem;
+}
+
+/* ==========================================================================
+   9. DICE & COIN (Zar & Yazı-Tura)
+   ========================================================================== */
+.pt-dice-stage-box {
+  background: #0d0f14;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 22px 16px 16px;
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.pt-dice-stage {
+  height: 98px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pt-die-face {
+  width: 84px;
+  height: 84px;
+  padding: 12px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #f8fafc 0%, #dbe4f0 100%);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.8);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  place-items: center;
+  transition: transform 0.22s ease;
+}
+
+.pt-die-face.pt-rolling {
+  transform: rotate(165deg) scale(0.88);
+}
+
+.pt-die-pip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.pt-die-pip.pt-on {
+  background: #141824;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.65);
+}
+
+.pt-coin-face {
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fde68a 0%, #f59e0b 55%, #b45309 100%);
+  border: 4px solid #fef3c7;
+  box-shadow: 0 10px 24px rgba(245, 158, 11, 0.35), inset 0 2px 6px rgba(255, 255, 255, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.22s ease;
+}
+
+.pt-coin-face.pt-coin-tura {
+  background: linear-gradient(145deg, #e2e8f0 0%, #94a3b8 55%, #475569 100%);
+  border-color: #f8fafc;
+  box-shadow: 0 10px 24px rgba(148, 163, 184, 0.32), inset 0 2px 6px rgba(255, 255, 255, 0.5);
+}
+
+.pt-coin-face.pt-rolling {
+  transform: rotateY(180deg) scale(0.86);
+}
+
+.pt-coin-inner {
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #1e1b18;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.pt-dice-caption {
+  margin-top: 12px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.pt-dice-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.pt-dice-controls .pt-btn {
+  padding: 10px 12px;
+  font-size: 0.86rem;
+}
+
+.pt-dice-hist-box {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.pt-dice-hist-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #8b95a5;
+  margin-bottom: 8px;
+}
+
+.pt-dice-empty {
+  font-size: 0.78rem;
+  color: #7f8899;
+  text-align: center;
+  padding: 6px 0;
+}
+
+.pt-dice-hist-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 2px;
+  font-size: 0.8rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.pt-dice-hist-row:first-child { border-top: none; }
+.pt-dice-hist-icon { font-size: 0.95rem; }
+.pt-dice-hist-label { flex: 1; color: #cbd5e1; }
+.pt-dice-hist-val { color: #7cc4ff; font-weight: 800; }
+
+/* ==========================================================================
+   10. ALL TOOLS LAUNCHER (Tüm Araçlar — 3x3 Grid)
+   ========================================================================== */
+.pt-all-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.pt-all-card {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 8px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.035);
+  color: #f3f4f6;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.pt-all-card:hover {
+  background: rgba(62, 166, 255, 0.14);
+  border-color: rgba(62, 166, 255, 0.45);
+  transform: translateY(-2px);
+}
+
+.pt-all-card:active {
+  transform: scale(0.97);
+}
+
+.pt-all-icon {
+  font-size: 1.85rem;
+  line-height: 1;
+}
+
+.pt-all-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.pt-all-sub {
+  font-size: 0.68rem;
+  color: #9aa3b2;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 @media (max-width: 640px) {
   .pt-overlay { padding: 8px; }
   .pt-body { padding: 14px; }
   .pt-sw-time { font-size: 2rem; }
   .pt-nw-url-group .pt-input { max-width: none; }
+  .pt-conv-row { flex-direction: column; align-items: stretch; }
+  .pt-conv-swap { width: 100%; }
+  .pt-all-grid { gap: 8px; }
+  .pt-all-card { padding: 10px 6px; }
+  .pt-all-icon { font-size: 1.55rem; }
 }

@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MüzikCanlı TR — Bağış & Tam Versiyon Şarkı Yayın Platformu</title>
-  <link rel="stylesheet" href="style.css?v=13" />
+  <link rel="stylesheet" href="style.css?v=14" />
   <link rel="stylesheet" href="/portal-tools.css" />
+  <link rel="stylesheet" href="/portal-customizer.css" />
 </head>
 <body>
   <!-- SOL ÜSTTE SABİT TÜRK BAYRAĞI -->
@@ -63,10 +64,18 @@
         <span class="portal-dock-icon" aria-hidden="true">⏱️</span>
         <span class="portal-dock-label">Sayaç</span>
       </button>
+      <button type="button" class="portal-dock-btn" data-tool="pomodoro" title="Pomodoro Sayacı" onclick="window.PortalTools && window.PortalTools.open('pomodoro')">
+        <span class="portal-dock-icon" aria-hidden="true">🍅</span>
+        <span class="portal-dock-label">Odak</span>
+      </button>
       <a href="/ag-izleyici/" target="_blank" rel="noopener" class="portal-dock-btn portal-dock-btn--netwatch" data-tool="netwatch" title="Ağ İzleyici — Ayrı Sekmede Aç">
         <span class="portal-dock-icon" aria-hidden="true">📡</span>
         <span class="portal-dock-label">Ağ İzle</span>
       </a>
+      <button type="button" class="portal-dock-btn portal-dock-btn--all" data-tool="all-tools" title="Tüm Araçlar (9 Araç)" onclick="window.PortalTools && window.PortalTools.open('all-tools')">
+        <span class="portal-dock-icon" aria-hidden="true">＋</span>
+        <span class="portal-dock-label">Tümü</span>
+      </button>
     </nav>
 
     <div id="portal-shell" class="portal-shell">
@@ -119,6 +128,15 @@
           >
             📅 Tüm Özel Günler (22) ▾
           </button>
+          <button
+            id="portal-customizer-btn"
+            class="portal-customizer-btn"
+            type="button"
+            data-unlocked="false"
+            title="Özelleştirmek için Müzik veya Kitap girişi yapın"
+          >
+            <span>🔒 Özelleştir</span>
+          </button>
         </div>
       </div>
 
@@ -143,6 +161,12 @@
             <span id="flip-minute" class="portal-flip-digit">00</span>
             <div class="portal-flip-divider"></div>
           </div>
+          <span id="flip-second-sep" class="portal-flip-sep" style="display:none;">:</span>
+          <div id="flip-second-tile" class="portal-flip-tile" style="display:none;">
+            <span id="flip-second" class="portal-flip-digit">00</span>
+            <div class="portal-flip-divider"></div>
+          </div>
+          <span id="flip-ampm" class="portal-flip-ampm" style="display:none;">AM</span>
         </div>
         <!-- Canlı Tarih -->
         <div id="portal-live-date" class="portal-live-date"></div>
@@ -186,7 +210,7 @@
       </div>
 
       <!-- KEŞFET TARZI 3'LÜ PLATFORM KARTLARI -->
-      <div class="portal-cards-grid">
+      <div id="portal-cards-grid" class="portal-cards-grid">
         <!-- KART 1: CANLI YAYIN PLATFORMU -->
         <div class="portal-platform-card portal-platform-card--live">
           <div>
@@ -355,13 +379,22 @@
 
       function updateClock() {
         var now = new Date();
-        var hh = String(now.getHours()).padStart(2, '0');
+        var cfg = window.__portalClockConfig || {};
+        var rawH = now.getHours();
+        var isPM = rawH >= 12;
+        var displayH = cfg.format12h ? ((rawH % 12) || 12) : rawH;
+        var hh = String(displayH).padStart(2, '0');
         var mm = String(now.getMinutes()).padStart(2, '0');
+        var ss = String(now.getSeconds()).padStart(2, '0');
         var hEl = document.getElementById('flip-hour');
         var mEl = document.getElementById('flip-minute');
+        var sEl = document.getElementById('flip-second');
+        var ampmEl = document.getElementById('flip-ampm');
         var dEl = document.getElementById('portal-live-date');
         if (hEl) hEl.textContent = hh;
         if (mEl) mEl.textContent = mm;
+        if (sEl) sEl.textContent = ss;
+        if (ampmEl) ampmEl.textContent = isPM ? 'PM' : 'AM';
         if (dEl) {
           dEl.textContent = now.toLocaleDateString(LANG_LOCALES[currentLang] || 'tr-TR', {
             weekday: 'long',
@@ -371,6 +404,7 @@
           });
         }
       }
+      window.__portalUpdateClock = updateClock;
       updateClock();
       setInterval(updateClock, 1000);
 
@@ -2039,5 +2073,6 @@
   <script src="provinces.js?v=22"></script>
   <script src="app.js?v=22"></script>
   <script src="/portal-tools.js"></script>
+  <script src="/portal-customizer.js"></script>
 </body>
 </html>

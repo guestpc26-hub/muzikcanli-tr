@@ -1,7 +1,9 @@
 /* ==========================================================================
    Portal Tools — Mini-Apps Module (muzikcanli-tr)
-   Exposes window.PortalTools = { open(toolId), close() }
-   Supported toolIds: 'calculator', 'calendar', 'notes', 'stopwatch', 'netwatch'
+   Exposes window.PortalTools = { open(toolId), close(), REGISTRY }
+   Supported toolIds: 'calculator', 'calendar', 'notes', 'stopwatch',
+                      'pomodoro', 'converter', 'password', 'dice',
+                      'all-tools', 'netwatch'
    ========================================================================== */
 (function () {
   'use strict';
@@ -19,12 +21,29 @@
     'Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'
   ];
 
+  const REGISTRY = [
+    { id: 'calculator', icon: '🧮', label: 'Hesap', title: 'Hesap Makinesi' },
+    { id: 'calendar',   icon: '📅', label: 'Takvim', title: 'Takvim' },
+    { id: 'notes',      icon: '📝', label: 'Notlar', title: 'Not Defteri' },
+    { id: 'stopwatch',  icon: '⏱️', label: 'Sayaç', title: 'Kronometre' },
+    { id: 'pomodoro',   icon: '🍅', label: 'Odak', title: 'Pomodoro Sayacı' },
+    { id: 'converter',  icon: '🔄', label: 'Çevir', title: 'Birim Çevirici' },
+    { id: 'password',   icon: '🔐', label: 'Şifre', title: 'Şifre Üretici' },
+    { id: 'dice',       icon: '🎲', label: 'Zar', title: 'Zar & Yazı-Tura' },
+    { id: 'netwatch',   icon: '📡', label: 'Ağ İzle', title: 'Ağ İzleyici (Yeni Sekme)', isLink: true, href: '/ag-izleyici/' }
+  ];
+
   const TOOL_META = {
-    calculator: { title: 'Hesap Makinesi', subtitle: 'Klavye destekli hızlı hesaplama', icon: '🧮', size: 'pt-size-sm' },
-    calendar:   { title: 'Takvim', subtitle: 'Aylık takvim ve bugün görünümü', icon: '📅', size: 'pt-size-md' },
-    notes:      { title: 'Not Defteri', subtitle: 'Tarayıcıda otomatik kaydedilir', icon: '📝', size: 'pt-size-lg' },
-    stopwatch:  { title: 'Kronometre & Sayaç', subtitle: 'Milisaniye hassasiyetli tur ölçümü', icon: '⏱️', size: 'pt-size-md' },
-    netwatch:   { title: 'Ağ İzleyici', subtitle: 'Cihaz Tespit & Kontrol (Ana Modem + Router)', icon: '📡', size: 'pt-size-xl' }
+    calculator:  { title: 'Hesap Makinesi', subtitle: 'Klavye destekli hızlı hesaplama', icon: '🧮', size: 'pt-size-sm' },
+    calendar:    { title: 'Takvim', subtitle: 'Aylık takvim ve bugün görünümü', icon: '📅', size: 'pt-size-md' },
+    notes:       { title: 'Not Defteri', subtitle: 'Tarayıcıda otomatik kaydedilir', icon: '📝', size: 'pt-size-lg' },
+    stopwatch:   { title: 'Kronometre & Sayaç', subtitle: 'Milisaniye hassasiyetli tur ölçümü', icon: '⏱️', size: 'pt-size-md' },
+    pomodoro:    { title: 'Pomodoro Sayacı', subtitle: 'Odaklanma ve mola zamanlayıcısı', icon: '🍅', size: 'pt-size-sm' },
+    converter:   { title: 'Birim Çevirici', subtitle: 'Anlık çevrimdışı ölçü dönüştürücü', icon: '🔄', size: 'pt-size-md' },
+    password:    { title: 'Şifre Üretici', subtitle: 'Güçlü ve rastgele parola oluşturucu', icon: '🔐', size: 'pt-size-sm' },
+    dice:        { title: 'Zar & Yazı-Tura', subtitle: 'Hızlı karar verme aracı', icon: '🎲', size: 'pt-size-sm' },
+    'all-tools': { title: 'Tüm Araçlar', subtitle: 'Hızlı erişim araç menüsü', icon: '🧰', size: 'pt-size-md' },
+    netwatch:    { title: 'Ağ İzleyici', subtitle: 'Cihaz Tespit & Kontrol (Ana Modem + Router)', icon: '📡', size: 'pt-size-xl' }
   };
 
   let overlayEl = null;
@@ -74,6 +93,50 @@
     lastData: null,
     lastError: '',
     editingDevice: null // { mac, custom_name, bluetooth_name, ap_source }
+  };
+
+  // Pomodoro state
+  const POMO_PRESETS = {
+    focus: { label: '25 dk Odak', shortLabel: 'Odak Süresi', minutes: 25, color: '#ff6b6b' },
+    short: { label: '5 dk Kısa Mola', shortLabel: 'Kısa Mola', minutes: 5, color: '#34d399' },
+    long:  { label: '15 dk Uzun Mola', shortLabel: 'Uzun Mola', minutes: 15, color: '#3ea6ff' }
+  };
+  const pomo = {
+    mode: 'focus',
+    totalMs: 25 * 60 * 1000,
+    remainingMs: 25 * 60 * 1000,
+    running: false,
+    endTime: 0,
+    timerId: null,
+    completed: false
+  };
+
+  // Converter state
+  const conv = {
+    category: 'length',
+    from: 'm',
+    to: 'km',
+    value: '100'
+  };
+
+  // Password generator state
+  const pwd = {
+    length: 16,
+    upper: true,
+    lower: true,
+    digits: true,
+    symbols: true,
+    value: ''
+  };
+
+  // Dice & Coin state
+  const dice = {
+    mode: 'dice', // 'dice' | 'coin'
+    dieValue: 6,
+    coinValue: 'YAZI',
+    rolling: false,
+    animTimer: null,
+    history: [] // last 5 items: { type, label, value, time }
   };
 
   function loadAgentUrl() {
@@ -171,6 +234,15 @@
       clearInterval(nw.pollTimer);
       nw.pollTimer = null;
     }
+    if (pomo.timerId) {
+      clearInterval(pomo.timerId);
+      pomo.timerId = null;
+    }
+    if (dice.animTimer) {
+      clearTimeout(dice.animTimer);
+      dice.animTimer = null;
+      dice.rolling = false;
+    }
   }
 
   function open(toolId) {
@@ -197,6 +269,11 @@
     else if (toolId === 'calendar') renderCalendar();
     else if (toolId === 'notes') renderNotes();
     else if (toolId === 'stopwatch') renderStopwatch();
+    else if (toolId === 'pomodoro') renderPomodoro();
+    else if (toolId === 'converter') renderConverter();
+    else if (toolId === 'password') renderPassword();
+    else if (toolId === 'dice') renderDice();
+    else if (toolId === 'all-tools') renderAllTools();
     else if (toolId === 'netwatch') renderNetwatch();
   }
 
@@ -1048,8 +1125,693 @@
     });
   }
 
+  /* ========================================================================
+     6. POMODORO (Pomodoro Sayacı)
+     ======================================================================== */
+  function playGentleBeep() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const notes = [523.25, 659.25, 783.99]; // C5, E5, G5 gentle chord chime
+      notes.forEach(function (freq, idx) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const start = ctx.currentTime + idx * 0.18;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.14, start + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.42);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.45);
+      });
+      setTimeout(function () {
+        if (ctx.state !== 'closed' && ctx.close) ctx.close().catch(function () {});
+      }, 1500);
+    } catch (_) {}
+  }
+
+  function pomoFormatMs(ms) {
+    const totalSec = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return (m < 10 ? '0' + m : String(m)) + ':' + (s < 10 ? '0' + s : String(s));
+  }
+
+  function pomoCurrentRemaining() {
+    if (!pomo.running) return pomo.remainingMs;
+    return Math.max(0, pomo.endTime - Date.now());
+  }
+
+  function pomoUpdateDom() {
+    const timeEl = bodyEl.querySelector('#pt-pomo-time');
+    const ringEl = bodyEl.querySelector('#pt-pomo-ring');
+    const statusEl = bodyEl.querySelector('#pt-pomo-status');
+    const toggleBtn = bodyEl.querySelector('#pt-pomo-toggle');
+    if (!timeEl || !ringEl) return;
+
+    const rem = pomoCurrentRemaining();
+    timeEl.textContent = pomoFormatMs(rem);
+
+    const circumference = 2 * Math.PI * 84;
+    const progress = pomo.totalMs > 0 ? Math.max(0, Math.min(1, rem / pomo.totalMs)) : 0;
+    ringEl.style.strokeDashoffset = String(circumference * (1 - progress));
+    ringEl.style.stroke = POMO_PRESETS[pomo.mode].color;
+
+    if (statusEl) {
+      if (pomo.completed) statusEl.textContent = 'Süre tamamlandı!';
+      else if (pomo.running) statusEl.textContent = POMO_PRESETS[pomo.mode].shortLabel + ' • Çalışıyor';
+      else if (rem < pomo.totalMs && rem > 0) statusEl.textContent = 'Duraklatıldı';
+      else statusEl.textContent = POMO_PRESETS[pomo.mode].shortLabel;
+    }
+
+    if (toggleBtn) {
+      if (pomo.running) {
+        toggleBtn.textContent = 'Duraklat';
+        toggleBtn.className = 'pt-btn pt-btn-warning';
+      } else {
+        toggleBtn.textContent = (rem < pomo.totalMs && rem > 0) ? 'Devam Et' : 'Başlat';
+        toggleBtn.className = 'pt-btn pt-btn-primary';
+      }
+    }
+  }
+
+  function pomoStartInterval() {
+    if (pomo.timerId) clearInterval(pomo.timerId);
+    pomo.timerId = setInterval(function () {
+      if (!pomo.running || activeTool !== 'pomodoro') {
+        clearInterval(pomo.timerId);
+        pomo.timerId = null;
+        return;
+      }
+      const rem = pomoCurrentRemaining();
+      if (rem <= 0) {
+        pomo.remainingMs = 0;
+        pomo.running = false;
+        pomo.completed = true;
+        clearInterval(pomo.timerId);
+        pomo.timerId = null;
+        pomoUpdateDom();
+        playGentleBeep();
+        showToast(POMO_PRESETS[pomo.mode].shortLabel + ' tamamlandı!');
+      } else {
+        pomoUpdateDom();
+      }
+    }, 200);
+  }
+
+  function renderPomodoro() {
+    if (pomo.running) {
+      const rem = pomoCurrentRemaining();
+      if (rem <= 0) {
+        pomo.remainingMs = 0;
+        pomo.running = false;
+        pomo.completed = true;
+      }
+    }
+
+    const circumference = (2 * Math.PI * 84).toFixed(2);
+    const presetsHtml = Object.keys(POMO_PRESETS).map(function (key) {
+      const p = POMO_PRESETS[key];
+      return '<button type="button" class="pt-pomo-preset' + (pomo.mode === key ? ' pt-active' : '') + '" data-pomo-mode="' + key + '">' + esc(p.label) + '</button>';
+    }).join('');
+
+    bodyEl.innerHTML =
+      '<div class="pt-pomo-presets">' + presetsHtml + '</div>' +
+      '<div class="pt-pomo-ring-wrap">' +
+        '<svg class="pt-pomo-svg" viewBox="0 0 192 192" aria-hidden="true">' +
+          '<circle class="pt-pomo-track" cx="96" cy="96" r="84" />' +
+          '<circle class="pt-pomo-progress" id="pt-pomo-ring" cx="96" cy="96" r="84" stroke-dasharray="' + circumference + '" stroke-dashoffset="0" />' +
+        '</svg>' +
+        '<div class="pt-pomo-center">' +
+          '<div class="pt-pomo-time" id="pt-pomo-time">25:00</div>' +
+          '<div class="pt-pomo-status" id="pt-pomo-status">Odak Süresi</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="pt-pomo-controls">' +
+        '<button type="button" class="pt-btn pt-btn-primary" id="pt-pomo-toggle">Başlat</button>' +
+        '<button type="button" class="pt-btn pt-btn-danger" id="pt-pomo-reset">Sıfırla</button>' +
+      '</div>';
+
+    bodyEl.querySelectorAll('button[data-pomo-mode]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const mode = btn.dataset.pomoMode;
+        if (!POMO_PRESETS[mode]) return;
+        pomo.mode = mode;
+        pomo.running = false;
+        pomo.completed = false;
+        if (pomo.timerId) { clearInterval(pomo.timerId); pomo.timerId = null; }
+        pomo.totalMs = POMO_PRESETS[mode].minutes * 60 * 1000;
+        pomo.remainingMs = pomo.totalMs;
+        bodyEl.querySelectorAll('button[data-pomo-mode]').forEach(function (b) {
+          b.classList.toggle('pt-active', b.dataset.pomoMode === mode);
+        });
+        pomoUpdateDom();
+      });
+    });
+
+    bodyEl.querySelector('#pt-pomo-toggle').addEventListener('click', function () {
+      if (pomo.running) {
+        pomo.remainingMs = pomoCurrentRemaining();
+        pomo.running = false;
+        if (pomo.timerId) { clearInterval(pomo.timerId); pomo.timerId = null; }
+        pomoUpdateDom();
+      } else {
+        if (pomo.remainingMs <= 0) {
+          pomo.remainingMs = pomo.totalMs;
+        }
+        pomo.completed = false;
+        pomo.endTime = Date.now() + pomo.remainingMs;
+        pomo.running = true;
+        pomoUpdateDom();
+        pomoStartInterval();
+      }
+    });
+
+    bodyEl.querySelector('#pt-pomo-reset').addEventListener('click', function () {
+      pomo.running = false;
+      pomo.completed = false;
+      if (pomo.timerId) { clearInterval(pomo.timerId); pomo.timerId = null; }
+      pomo.totalMs = POMO_PRESETS[pomo.mode].minutes * 60 * 1000;
+      pomo.remainingMs = pomo.totalMs;
+      pomoUpdateDom();
+    });
+
+    pomoUpdateDom();
+    if (pomo.running) pomoStartInterval();
+  }
+
+  /* ========================================================================
+     7. CONVERTER (Birim Çevirici)
+     ======================================================================== */
+  const CONV_DEFS = {
+    length: {
+      label: 'Uzunluk',
+      defaultFrom: 'm',
+      defaultTo: 'km',
+      units: {
+        m:    { name: 'Metre (m)', factor: 1 },
+        km:   { name: 'Kilometre (km)', factor: 1000 },
+        cm:   { name: 'Santimetre (cm)', factor: 0.01 },
+        mm:   { name: 'Milimetre (mm)', factor: 0.001 },
+        'inç': { name: 'İnç (inç)', factor: 0.0254 },
+        ft:   { name: 'Fit (ft)', factor: 0.3048 }
+      }
+    },
+    weight: {
+      label: 'Ağırlık',
+      defaultFrom: 'kg',
+      defaultTo: 'g',
+      units: {
+        kg: { name: 'Kilogram (kg)', factor: 1 },
+        g:  { name: 'Gram (g)', factor: 0.001 },
+        lb: { name: 'Pound (lb)', factor: 0.45359237 },
+        oz: { name: 'Ons (oz)', factor: 0.028349523125 }
+      }
+    },
+    temp: {
+      label: 'Sıcaklık',
+      defaultFrom: '°C',
+      defaultTo: '°F',
+      units: {
+        '°C': { name: 'Santigrat (°C)' },
+        '°F': { name: 'Fahrenhayt (°F)' },
+        K:    { name: 'Kelvin (K)' }
+      }
+    },
+    data: {
+      label: 'Veri',
+      defaultFrom: 'MB',
+      defaultTo: 'GB',
+      units: {
+        KB: { name: 'Kilobayt (KB)', factor: 1024 },
+        MB: { name: 'Megabayt (MB)', factor: 1024 * 1024 },
+        GB: { name: 'Gigabayt (GB)', factor: 1024 * 1024 * 1024 },
+        TB: { name: 'Terabayt (TB)', factor: 1024 * 1024 * 1024 * 1024 }
+      }
+    }
+  };
+
+  function convConvert(category, val, fromUnit, toUnit) {
+    if (isNaN(val)) return NaN;
+    if (fromUnit === toUnit) return val;
+    if (category === 'temp') {
+      let c = val;
+      if (fromUnit === '°F') c = (val - 32) * 5 / 9;
+      else if (fromUnit === 'K') c = val - 273.15;
+      if (toUnit === '°C') return c;
+      if (toUnit === '°F') return c * 9 / 5 + 32;
+      if (toUnit === 'K') return c + 273.15;
+      return c;
+    }
+    const units = CONV_DEFS[category].units;
+    const base = val * units[fromUnit].factor;
+    return base / units[toUnit].factor;
+  }
+
+  function convFormatNumber(n) {
+    if (!isFinite(n)) return '—';
+    const abs = Math.abs(n);
+    if (abs === 0) return '0';
+    if (abs >= 1e12 || (abs > 0 && abs < 1e-6)) {
+      return Number(n.toPrecision(6)).toString();
+    }
+    const rounded = Math.round(n * 1e6) / 1e6;
+    return String(rounded);
+  }
+
+  function renderConverter() {
+    const def = CONV_DEFS[conv.category] || CONV_DEFS.length;
+    if (!def.units[conv.from]) conv.from = def.defaultFrom;
+    if (!def.units[conv.to]) conv.to = def.defaultTo;
+
+    const tabsHtml = Object.keys(CONV_DEFS).map(function (catKey) {
+      return '<button type="button" class="pt-conv-tab' + (conv.category === catKey ? ' pt-active' : '') + '" data-conv-cat="' + catKey + '">' + esc(CONV_DEFS[catKey].label) + '</button>';
+    }).join('');
+
+    const unitKeys = Object.keys(def.units);
+    const buildOptions = function (selected) {
+      return unitKeys.map(function (u) {
+        return '<option value="' + esc(u) + '"' + (u === selected ? ' selected' : '') + '>' + esc(def.units[u].name) + '</option>';
+      }).join('');
+    };
+
+    bodyEl.innerHTML =
+      '<div class="pt-conv-tabs">' + tabsHtml + '</div>' +
+      '<div class="pt-conv-box">' +
+        '<div class="pt-conv-field">' +
+          '<label class="pt-conv-label" for="pt-conv-val">Değer</label>' +
+          '<input type="number" step="any" class="pt-input pt-conv-input" id="pt-conv-val" value="' + esc(conv.value) + '" placeholder="Sayı girin..." />' +
+        '</div>' +
+        '<div class="pt-conv-row">' +
+          '<div class="pt-conv-field">' +
+            '<label class="pt-conv-label" for="pt-conv-from">Kaynak Birim</label>' +
+            '<select class="pt-input pt-conv-select" id="pt-conv-from">' + buildOptions(conv.from) + '</select>' +
+          '</div>' +
+          '<button type="button" class="pt-btn pt-conv-swap" id="pt-conv-swap" title="Birimleri Değiştir">⇄</button>' +
+          '<div class="pt-conv-field">' +
+            '<label class="pt-conv-label" for="pt-conv-to">Hedef Birim</label>' +
+            '<select class="pt-input pt-conv-select" id="pt-conv-to">' + buildOptions(conv.to) + '</select>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="pt-conv-result-card">' +
+        '<div class="pt-conv-result-label">Sonuç</div>' +
+        '<div class="pt-conv-result-val" id="pt-conv-result">—</div>' +
+        '<div class="pt-conv-result-sub" id="pt-conv-formula"></div>' +
+        '<button type="button" class="pt-btn pt-btn-xs pt-conv-copy" id="pt-conv-copy">Sonucu Kopyala</button>' +
+      '</div>';
+
+    const valInput = bodyEl.querySelector('#pt-conv-val');
+    const fromSel = bodyEl.querySelector('#pt-conv-from');
+    const toSel = bodyEl.querySelector('#pt-conv-to');
+    const resEl = bodyEl.querySelector('#pt-conv-result');
+    const formEl = bodyEl.querySelector('#pt-conv-formula');
+
+    function updateConvResult() {
+      conv.value = valInput.value;
+      conv.from = fromSel.value;
+      conv.to = toSel.value;
+      const raw = parseFloat(String(conv.value).replace(',', '.'));
+      if (conv.value === '' || isNaN(raw)) {
+        resEl.textContent = '—';
+        formEl.textContent = 'Çevirmek için bir sayı girin.';
+        return;
+      }
+      const out = convConvert(conv.category, raw, conv.from, conv.to);
+      const formatted = convFormatNumber(out);
+      resEl.textContent = formatted + ' ' + conv.to;
+      formEl.textContent = convFormatNumber(raw) + ' ' + conv.from + ' = ' + formatted + ' ' + conv.to;
+    }
+
+    bodyEl.querySelectorAll('button[data-conv-cat]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const nextCat = btn.dataset.convCat;
+        if (!CONV_DEFS[nextCat] || nextCat === conv.category) return;
+        conv.category = nextCat;
+        conv.from = CONV_DEFS[nextCat].defaultFrom;
+        conv.to = CONV_DEFS[nextCat].defaultTo;
+        renderConverter();
+      });
+    });
+
+    valInput.addEventListener('input', updateConvResult);
+    fromSel.addEventListener('change', updateConvResult);
+    toSel.addEventListener('change', updateConvResult);
+
+    bodyEl.querySelector('#pt-conv-swap').addEventListener('click', function () {
+      const tmp = fromSel.value;
+      fromSel.value = toSel.value;
+      toSel.value = tmp;
+      updateConvResult();
+    });
+
+    bodyEl.querySelector('#pt-conv-copy').addEventListener('click', function () {
+      const text = resEl.textContent;
+      if (!text || text === '—') { showToast('Kopyalanacak sonuç yok.'); return; }
+      copyTextToClipboard(text, 'Sonuç panoya kopyalandı.');
+    });
+
+    updateConvResult();
+  }
+
+  /* ========================================================================
+     8. PASSWORD GENERATOR (Şifre Üretici)
+     ======================================================================== */
+  function copyTextToClipboard(text, successMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(function () { showToast(successMsg); })
+        .catch(function () { fallbackCopy(text, successMsg); });
+    } else {
+      fallbackCopy(text, successMsg);
+    }
+  }
+
+  function fallbackCopy(text, successMsg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast(successMsg); }
+    catch (_) { showToast('Kopyalama başarısız.'); }
+    document.body.removeChild(ta);
+  }
+
+  function randomInt(max) {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const arr = new Uint32Array(1);
+      const limit = Math.floor(0x100000000 / max) * max;
+      let val = 0;
+      do {
+        window.crypto.getRandomValues(arr);
+        val = arr[0];
+      } while (val >= limit);
+      return val % max;
+    }
+    return Math.floor(Math.random() * max);
+  }
+
+  function generatePassword() {
+    const sets = [];
+    if (pwd.upper)   sets.push('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+    if (pwd.lower)   sets.push('abcdefghijklmnopqrstuvwxyz');
+    if (pwd.digits)  sets.push('0123456789');
+    if (pwd.symbols) sets.push('!@#$%^&*()-_=+[]{}|;:,.<>?');
+
+    if (!sets.length) {
+      pwd.lower = true;
+      sets.push('abcdefghijklmnopqrstuvwxyz');
+    }
+
+    const pool = sets.join('');
+    const chars = [];
+    // Ensure at least one char from each selected set
+    sets.forEach(function (s) {
+      chars.push(s.charAt(randomInt(s.length)));
+    });
+    while (chars.length < pwd.length) {
+      chars.push(pool.charAt(randomInt(pool.length)));
+    }
+    // Fisher-Yates shuffle
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = randomInt(i + 1);
+      const tmp = chars[i];
+      chars[i] = chars[j];
+      chars[j] = tmp;
+    }
+    pwd.value = chars.join('');
+    return pwd.value;
+  }
+
+  function calcPasswordStrength() {
+    const types = (pwd.upper ? 1 : 0) + (pwd.lower ? 1 : 0) + (pwd.digits ? 1 : 0) + (pwd.symbols ? 1 : 0);
+    let score = 0;
+    if (pwd.length >= 8) score += 1;
+    if (pwd.length >= 12) score += 1;
+    if (pwd.length >= 16) score += 1;
+    if (pwd.length >= 22) score += 1;
+    score += types; // max 8
+
+    if (score <= 3) return { label: 'Zayıf', pct: 25, cls: 'pt-str-weak' };
+    if (score <= 5) return { label: 'Orta', pct: 55, cls: 'pt-str-mid' };
+    if (score <= 6) return { label: 'Güçlü', pct: 80, cls: 'pt-str-strong' };
+    return { label: 'Çok Güçlü', pct: 100, cls: 'pt-str-max' };
+  }
+
+  function renderPassword() {
+    if (!pwd.value) generatePassword();
+
+    bodyEl.innerHTML =
+      '<div class="pt-pwd-display">' +
+        '<div class="pt-pwd-value" id="pt-pwd-value"></div>' +
+      '</div>' +
+      '<div class="pt-pwd-strength">' +
+        '<div class="pt-pwd-str-head">' +
+          '<span>Güvenlik Seviyesi</span>' +
+          '<strong id="pt-pwd-str-label">Güçlü</strong>' +
+        '</div>' +
+        '<div class="pt-pwd-str-track"><div class="pt-pwd-str-fill" id="pt-pwd-str-fill"></div></div>' +
+      '</div>' +
+      '<div class="pt-pwd-slider-box">' +
+        '<div class="pt-pwd-slider-head">' +
+          '<label for="pt-pwd-len">Uzunluk</label>' +
+          '<strong id="pt-pwd-len-val">' + pwd.length + ' karakter</strong>' +
+        '</div>' +
+        '<input type="range" class="pt-pwd-range" id="pt-pwd-len" min="8" max="32" value="' + pwd.length + '" />' +
+      '</div>' +
+      '<div class="pt-pwd-checks">' +
+        '<label class="pt-pwd-check"><input type="checkbox" id="pt-pwd-upper"' + (pwd.upper ? ' checked' : '') + ' /><span>Büyük Harf (A–Z)</span></label>' +
+        '<label class="pt-pwd-check"><input type="checkbox" id="pt-pwd-lower"' + (pwd.lower ? ' checked' : '') + ' /><span>Küçük Harf (a–z)</span></label>' +
+        '<label class="pt-pwd-check"><input type="checkbox" id="pt-pwd-digits"' + (pwd.digits ? ' checked' : '') + ' /><span>Rakam (0–9)</span></label>' +
+        '<label class="pt-pwd-check"><input type="checkbox" id="pt-pwd-symbols"' + (pwd.symbols ? ' checked' : '') + ' /><span>Sembol (!@#$…)</span></label>' +
+      '</div>' +
+      '<div class="pt-pwd-actions">' +
+        '<button type="button" class="pt-btn pt-btn-primary" id="pt-pwd-gen">Üret</button>' +
+        '<button type="button" class="pt-btn pt-btn-success" id="pt-pwd-copy">Kopyala</button>' +
+      '</div>';
+
+    const valEl = bodyEl.querySelector('#pt-pwd-value');
+    const strLabelEl = bodyEl.querySelector('#pt-pwd-str-label');
+    const strFillEl = bodyEl.querySelector('#pt-pwd-str-fill');
+    const lenSlider = bodyEl.querySelector('#pt-pwd-len');
+    const lenValEl = bodyEl.querySelector('#pt-pwd-len-val');
+
+    const cbUpper = bodyEl.querySelector('#pt-pwd-upper');
+    const cbLower = bodyEl.querySelector('#pt-pwd-lower');
+    const cbDigits = bodyEl.querySelector('#pt-pwd-digits');
+    const cbSymbols = bodyEl.querySelector('#pt-pwd-symbols');
+
+    function updatePwdUI(regen) {
+      if (regen) generatePassword();
+      valEl.textContent = pwd.value;
+      lenValEl.textContent = pwd.length + ' karakter';
+      const st = calcPasswordStrength();
+      strLabelEl.textContent = st.label;
+      strLabelEl.className = st.cls;
+      strFillEl.style.width = st.pct + '%';
+      strFillEl.className = 'pt-pwd-str-fill ' + st.cls;
+    }
+
+    function handleCheckChange(cb, key) {
+      const activeCount = (cbUpper.checked ? 1 : 0) + (cbLower.checked ? 1 : 0) + (cbDigits.checked ? 1 : 0) + (cbSymbols.checked ? 1 : 0);
+      if (activeCount === 0) {
+        cb.checked = true;
+        showToast('En az bir karakter türü seçili olmalıdır.');
+        return;
+      }
+      pwd[key] = cb.checked;
+      updatePwdUI(true);
+    }
+
+    lenSlider.addEventListener('input', function () {
+      pwd.length = parseInt(lenSlider.value, 10) || 16;
+      updatePwdUI(true);
+    });
+    cbUpper.addEventListener('change', function () { handleCheckChange(cbUpper, 'upper'); });
+    cbLower.addEventListener('change', function () { handleCheckChange(cbLower, 'lower'); });
+    cbDigits.addEventListener('change', function () { handleCheckChange(cbDigits, 'digits'); });
+    cbSymbols.addEventListener('change', function () { handleCheckChange(cbSymbols, 'symbols'); });
+
+    bodyEl.querySelector('#pt-pwd-gen').addEventListener('click', function () {
+      updatePwdUI(true);
+    });
+    bodyEl.querySelector('#pt-pwd-copy').addEventListener('click', function () {
+      if (!pwd.value) return;
+      copyTextToClipboard(pwd.value, 'Şifre panoya kopyalandı.');
+    });
+
+    updatePwdUI(false);
+  }
+
+  /* ========================================================================
+     9. DICE & COIN (Zar & Yazı-Tura)
+     ======================================================================== */
+  // 3x3 pip positions (0..8) for die faces 1..6
+  const DIE_PIPS = {
+    1: [4],
+    2: [2, 6],
+    3: [2, 4, 6],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8]
+  };
+
+  function buildDieFaceHtml(num) {
+    const active = DIE_PIPS[num] || DIE_PIPS[6];
+    let cells = '';
+    for (let i = 0; i < 9; i++) {
+      cells += '<span class="pt-die-pip' + (active.indexOf(i) !== -1 ? ' pt-on' : '') + '"></span>';
+    }
+    return '<div class="pt-die-face' + (dice.rolling ? ' pt-rolling' : '') + '" aria-label="Zar ' + num + '">' + cells + '</div>';
+  }
+
+  function buildCoinHtml(side) {
+    return (
+      '<div class="pt-coin-face' + (dice.rolling ? ' pt-rolling' : '') + (side === 'TURA' ? ' pt-coin-tura' : '') + '">' +
+        '<span class="pt-coin-inner">' + esc(side) + '</span>' +
+      '</div>'
+    );
+  }
+
+  function renderDiceHistory() {
+    const listEl = bodyEl.querySelector('#pt-dice-history');
+    if (!listEl) return;
+    if (!dice.history.length) {
+      listEl.innerHTML = '<div class="pt-dice-empty">Henüz atış yapılmadı.</div>';
+      return;
+    }
+    listEl.innerHTML = dice.history.map(function (item) {
+      return (
+        '<div class="pt-dice-hist-row">' +
+          '<span class="pt-dice-hist-icon">' + item.icon + '</span>' +
+          '<span class="pt-dice-hist-label">' + esc(item.label) + '</span>' +
+          '<strong class="pt-dice-hist-val">' + esc(item.value) + '</strong>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  function updateDiceStage() {
+    const stageEl = bodyEl.querySelector('#pt-dice-stage');
+    const captionEl = bodyEl.querySelector('#pt-dice-caption');
+    if (!stageEl || !captionEl) return;
+    if (dice.mode === 'dice') {
+      stageEl.innerHTML = buildDieFaceHtml(dice.dieValue);
+      captionEl.textContent = dice.rolling ? 'Zar atılıyor...' : ('Zar Sonucu: ' + dice.dieValue);
+    } else {
+      stageEl.innerHTML = buildCoinHtml(dice.coinValue);
+      captionEl.textContent = dice.rolling ? 'Para havada...' : ('Sonuç: ' + dice.coinValue);
+    }
+  }
+
+  function renderDice() {
+    bodyEl.innerHTML =
+      '<div class="pt-dice-stage-box">' +
+        '<div class="pt-dice-stage" id="pt-dice-stage"></div>' +
+        '<div class="pt-dice-caption" id="pt-dice-caption"></div>' +
+      '</div>' +
+      '<div class="pt-dice-controls">' +
+        '<button type="button" class="pt-btn pt-btn-primary" id="pt-roll-dice">🎲 Zar At</button>' +
+        '<button type="button" class="pt-btn pt-btn-warning" id="pt-flip-coin">🪙 Yazı-Tura At</button>' +
+      '</div>' +
+      '<div class="pt-dice-hist-box">' +
+        '<div class="pt-dice-hist-title">Son 5 Atış</div>' +
+        '<div id="pt-dice-history"></div>' +
+      '</div>';
+
+    const rollBtn = bodyEl.querySelector('#pt-roll-dice');
+    const flipBtn = bodyEl.querySelector('#pt-flip-coin');
+
+    function pushHistory(entry) {
+      dice.history.unshift(entry);
+      if (dice.history.length > 5) dice.history.length = 5;
+      renderDiceHistory();
+    }
+
+    rollBtn.addEventListener('click', function () {
+      if (dice.rolling) return;
+      dice.mode = 'dice';
+      dice.rolling = true;
+      updateDiceStage();
+      dice.animTimer = setTimeout(function () {
+        dice.animTimer = null;
+        dice.rolling = false;
+        dice.dieValue = randomInt(6) + 1;
+        if (activeTool === 'dice') {
+          updateDiceStage();
+          pushHistory({ icon: '🎲', label: 'Zar', value: String(dice.dieValue) });
+        }
+      }, 240);
+    });
+
+    flipBtn.addEventListener('click', function () {
+      if (dice.rolling) return;
+      dice.mode = 'coin';
+      dice.rolling = true;
+      updateDiceStage();
+      dice.animTimer = setTimeout(function () {
+        dice.animTimer = null;
+        dice.rolling = false;
+        dice.coinValue = randomInt(2) === 0 ? 'YAZI' : 'TURA';
+        if (activeTool === 'dice') {
+          updateDiceStage();
+          pushHistory({ icon: '🪙', label: 'Yazı-Tura', value: dice.coinValue });
+        }
+      }, 240);
+    });
+
+    updateDiceStage();
+    renderDiceHistory();
+  }
+
+  /* ========================================================================
+     10. ALL TOOLS LAUNCHER (Tüm Araçlar — 3x3 Grid)
+     ======================================================================== */
+  function renderAllTools() {
+    const cardsHtml = REGISTRY.map(function (tool) {
+      if (tool.isLink) {
+        return (
+          '<a class="pt-all-card" href="' + esc(tool.href) + '" target="_blank" rel="noopener" title="' + esc(tool.title) + '">' +
+            '<span class="pt-all-icon">' + tool.icon + '</span>' +
+            '<span class="pt-all-label">' + esc(tool.label) + '</span>' +
+            '<span class="pt-all-sub">' + esc(tool.title) + '</span>' +
+          '</a>'
+        );
+      }
+      return (
+        '<button type="button" class="pt-all-card" data-launch-tool="' + esc(tool.id) + '" title="' + esc(tool.title) + '">' +
+          '<span class="pt-all-icon">' + tool.icon + '</span>' +
+          '<span class="pt-all-label">' + esc(tool.label) + '</span>' +
+          '<span class="pt-all-sub">' + esc(tool.title) + '</span>' +
+        '</button>'
+      );
+    }).join('');
+
+    bodyEl.innerHTML = '<div class="pt-all-grid">' + cardsHtml + '</div>';
+
+    bodyEl.querySelectorAll('button[data-launch-tool]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const id = btn.dataset.launchTool;
+        if (id) open(id);
+      });
+    });
+
+    bodyEl.querySelectorAll('a.pt-all-card').forEach(function (link) {
+      link.addEventListener('click', function () {
+        close();
+      });
+    });
+  }
+
   window.PortalTools = {
     open: open,
-    close: close
+    close: close,
+    REGISTRY: REGISTRY
   };
 })();

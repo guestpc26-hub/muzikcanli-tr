@@ -593,7 +593,7 @@ input:focus { outline: none; border-color: var(--primary); }
   border: 2px solid rgba(17, 18, 20, 0.08);
   color: #111214;
   box-sizing: border-box;
-  transition: background 0.25s ease, color 0.25s ease;
+  transition: background 0.25s ease, color 0.25s ease, max-width 0.22s ease, border-radius 0.22s ease;
   display: flex;
   flex-direction: column;
 }
@@ -1356,6 +1356,10 @@ input.portal-fact-jump {
   }
 
   .portal-topbar {
+    flex-wrap: nowrap;
+  }
+
+  .portal-controls {
     flex-wrap: nowrap;
   }
 }
