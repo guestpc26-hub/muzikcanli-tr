@@ -634,7 +634,7 @@ input:focus { outline: none; border-color: var(--primary); }
   flex-direction: column;
 }
 
-/* Left vertical square-icon dock (all 10 buttons fit 100vh, 4x hover zoom on desktop) */
+/* Left vertical square-icon dock (all 10 buttons fit 100vh, 2x hover zoom + macOS wave spacing on desktop) */
 #portal-left-dock,
 .portal-left-dock {
   position: fixed;
@@ -676,7 +676,7 @@ input:focus { outline: none; border-color: var(--primary); }
   transform-origin: left center;
   will-change: transform;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
-  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, background 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), margin 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, background 0.2s ease, border-color 0.2s ease;
 }
 
 #welcome-portal[data-dock-pos="right"] .portal-dock-btn,
@@ -687,23 +687,35 @@ input:focus { outline: none; border-color: var(--primary); }
 @media (hover: hover) and (min-width: 900px) {
   .portal-dock-btn:hover,
   .portal-dock-btn:focus-visible {
-    transform: scale(4);
+    transform: scale(2);
+    margin-top: 22px;
+    margin-bottom: 22px;
     z-index: 999;
     position: relative;
     background: #ffffff;
     border-color: rgba(37, 99, 235, 0.45);
-    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.45), 0 0 0 2px rgba(59, 130, 246, 0.35);
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.36), 0 0 0 2px rgba(59, 130, 246, 0.35);
+  }
+
+  .portal-dock-btn:has(+ .portal-dock-btn:hover),
+  .portal-dock-btn:hover + .portal-dock-btn,
+  .portal-dock-btn:has(+ .portal-dock-btn:focus-visible),
+  .portal-dock-btn:focus-visible + .portal-dock-btn {
+    transform: scale(1.25);
+    margin-top: 5px;
+    margin-bottom: 5px;
+    z-index: 20;
   }
 
   .portal-dock-btn:active {
-    transform: scale(3.75);
+    transform: scale(1.88);
   }
 
   .portal-dock-btn--netwatch:hover,
   .portal-dock-btn--netwatch:focus-visible {
     background: linear-gradient(145deg, #172033 0%, #272362 100%);
     border-color: #38bdf8;
-    box-shadow: 0 18px 42px rgba(15, 173, 255, 0.52), 0 0 0 2px rgba(56, 189, 248, 0.45);
+    box-shadow: 0 14px 32px rgba(15, 173, 255, 0.48), 0 0 0 2px rgba(56, 189, 248, 0.45);
   }
 }
 
