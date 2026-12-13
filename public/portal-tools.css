@@ -564,6 +564,33 @@
 .pt-pill-allowed { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
 .pt-pill-blocked { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
 .pt-pill-warn { background: rgba(245, 185, 66, 0.18); color: #fcd34d; }
+.pt-pill-modem {
+  background: rgba(14, 165, 233, 0.24);
+  border: 1px solid rgba(56, 189, 248, 0.65);
+  color: #7dd3fc;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+}
+.pt-pill-router {
+  background: rgba(139, 92, 246, 0.26);
+  border: 1px solid rgba(168, 85, 247, 0.65);
+  color: #d8b4fe;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+}
+.pt-btn-infra {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #bae6fd;
+}
+.pt-btn-infra:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.3);
+  color: #ffffff;
+}
 
 .pt-nw-aps {
   display: grid;
@@ -660,6 +687,49 @@
 
 .pt-nw-table tr:hover td {
   background: rgba(255, 255, 255, 0.025);
+}
+
+.pt-nw-table tr.infra-row td,
+.pt-nw-table tr.infra-row:hover td {
+  background: transparent;
+}
+
+.pt-nw-table tr.infra-row.infra-modem {
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.28), rgba(14, 165, 233, 0.14));
+  box-shadow: inset 0 0 24px rgba(56, 189, 248, 0.14);
+}
+
+.pt-nw-table tr.infra-row.infra-modem:hover {
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.36), rgba(14, 165, 233, 0.2));
+}
+
+.pt-nw-table tr.infra-row.infra-modem td {
+  border-top-color: rgba(56, 189, 248, 0.36);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+}
+
+.pt-nw-table tr.infra-row.infra-modem td:first-child {
+  border-left: 4px solid #38bdf8;
+  box-shadow: inset 6px 0 16px -6px rgba(56, 189, 248, 0.65);
+}
+
+.pt-nw-table tr.infra-row.infra-router {
+  background: linear-gradient(90deg, rgba(124, 58, 237, 0.26), rgba(59, 130, 246, 0.14));
+  box-shadow: inset 0 0 24px rgba(168, 85, 247, 0.14);
+}
+
+.pt-nw-table tr.infra-row.infra-router:hover {
+  background: linear-gradient(90deg, rgba(124, 58, 237, 0.34), rgba(59, 130, 246, 0.2));
+}
+
+.pt-nw-table tr.infra-row.infra-router td {
+  border-top-color: rgba(168, 85, 247, 0.36);
+  border-bottom: 1px solid rgba(168, 85, 247, 0.22);
+}
+
+.pt-nw-table tr.infra-row.infra-router td:first-child {
+  border-left: 4px solid #a855f7;
+  box-shadow: inset 6px 0 16px -6px rgba(168, 85, 247, 0.65);
 }
 
 .pt-mono {

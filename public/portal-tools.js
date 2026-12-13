@@ -805,9 +805,20 @@
     }
   }
 
+  function nwGetInfraInfo(d, cfg) {
+    const c = cfg || {};
+    const ap = d.ap_source || '';
+    const isMainModem = (!!c.main_modem_ip && d.ip === c.main_modem_ip) || d.ip === '192.168.0.1' || ap.indexOf('Ana Modem (Kendisi)') !== -1;
+    const isRouter = !isMainModem && ((!!c.router_ip && d.ip === c.router_ip) || d.ip === '192.168.0.14' || ap.indexOf('Salon Router (Kendisi)') !== -1);
+    const isInfra = isMainModem || isRouter;
+    const rank = isMainModem ? 0 : (isRouter ? 1 : 2);
+    return { isMainModem: isMainModem, isRouter: isRouter, isInfra: isInfra, rank: rank };
+  }
+
   function renderNwConnected(container, data) {
     const aps = (data.scanner && data.scanner.wifi_topology && data.scanner.wifi_topology.aps) || [];
     const counts = data.counts || { online: 0, total: 0, blocked: 0 };
+    const cfg = data.config || {};
 
     // AP status pills (Ana Modem 192.168.0.1 + Salon Router 192.168.0.14)
     let apHtml = '';
@@ -866,14 +877,28 @@
     else if (nw.tab === 'all') list = data.all_devices || [];
     else if (nw.tab === 'blocked') list = data.blocked_devices || [];
 
+    list = list.slice().sort(function (a, b) {
+      return nwGetInfraInfo(a, cfg).rank - nwGetInfraInfo(b, cfg).rank;
+    });
+
     const rowsHtml = list.length ? list.map(function (d) {
+      const infra = nwGetInfraInfo(d, cfg);
+      const rowCls = infra.isMainModem
+        ? ' class="infra-row infra-modem"'
+        : (infra.isRouter ? ' class="infra-row infra-router"' : '');
+      const infraBadge = infra.isMainModem
+        ? ' <span class="pt-pill pt-pill-modem">ANA MODEM</span>'
+        : (infra.isRouter ? ' <span class="pt-pill pt-pill-router">ROUTER</span>' : '');
+
       const stBadge = d.is_online
         ? '<span class="pt-pill pt-pill-online"><span class="pt-dot"></span>Aktif</span>'
         : '<span class="pt-pill pt-pill-offline"><span class="pt-dot"></span>Çevrimdışı</span>';
       const pcBadge = d.is_this_pc ? ' <span class="pt-pill pt-pill-pc">Bu PC</span>' : '';
-      const accBadge = d.access_status === 'allowed'
-        ? ' <span class="pt-pill pt-pill-allowed">İzinli</span>'
-        : (d.access_status === 'blocked' ? ' <span class="pt-pill pt-pill-blocked">Engelli</span>' : '');
+      const accBadge = infra.isInfra
+        ? ''
+        : (d.access_status === 'allowed'
+            ? ' <span class="pt-pill pt-pill-allowed">İzinli</span>'
+            : (d.access_status === 'blocked' ? ' <span class="pt-pill pt-pill-blocked">Engelli</span>' : ''));
 
       const mainName = d.custom_name || d.detailed_name || d.hostname || 'İsimsiz Cihaz';
       const subName = (d.custom_name && d.detailed_name)
@@ -892,7 +917,9 @@
         : '<span class="pt-muted" style="font-size:0.72rem;">—</span>';
 
       let actBtns = '<button type="button" class="pt-btn pt-btn-xs" data-nw-act="rename" data-mac="' + esc(d.mac) + '">Adlandır</button> ';
-      if (!d.is_this_pc) {
+      if (infra.isInfra) {
+        actBtns += '<a class="pt-btn pt-btn-xs pt-btn-infra" href="http://' + esc(d.ip) + '" target="_blank" rel="noopener">Panel</a>';
+      } else if (!d.is_this_pc) {
         if (d.access_status !== 'allowed') {
           actBtns += '<button type="button" class="pt-btn pt-btn-xs pt-btn-success" data-nw-act="allow" data-mac="' + esc(d.mac) + '">İzin Ver</button> ';
         }
@@ -904,14 +931,14 @@
       }
 
       return (
-        '<tr>' +
+        '<tr' + rowCls + '>' +
           '<td>' + stBadge + '</td>' +
           '<td>' +
             '<div class="pt-mono" style="font-weight:700;color:#fff;">' + esc(d.ip) + '</div>' +
             '<div class="pt-mono pt-muted" style="font-size:0.71rem;">' + esc(d.mac) + '</div>' +
           '</td>' +
           '<td>' +
-            '<div><strong style="color:#fff;">' + esc(mainName) + '</strong>' + pcBadge + accBadge + '</div>' +
+            '<div><strong style="color:#fff;">' + esc(mainName) + '</strong>' + infraBadge + pcBadge + accBadge + '</div>' +
             subName +
             '<div class="pt-muted" style="font-size:0.71rem;">' + esc(d.vendor || '') + '</div>' +
             btBadge +
