@@ -550,7 +550,7 @@
           Aynı Wi-Fi ağındaysanız dilerseniz yukarıdaki <strong>Yerel Ajan</strong> kutusuna bilgisayarınızın yerel IP adresini (ör. <code>http://192.168.0.97:5050</code>) yazıp doğrudan da bağlanabilirsiniz.
         </div>
       </div>
-      <button type="button" class="small" onclick="refreshStatus()">Tekrar Dene</button>
+      <button type="button" class="small" onclick="refreshStatus(true)">Tekrar Dene</button>
     </div>
 
     <header>
@@ -828,6 +828,7 @@
     const AGENT_STORAGE_KEY = "ag_izleyici_agent_url";
     const DEFAULT_AGENT_URL = "http://127.0.0.1:5050";
     const LOCAL_AGENT_TIMEOUT_MS = 1800;
+    const CLOUD_SNAPSHOT_TIMEOUT_MS = 15000;
 
     let connectionMode = "connecting"; // 'local' | 'cloud' | 'offline'
     let cloudMeta = { last_push_at: null, agent_live: false };
@@ -835,6 +836,10 @@
     let latestBtDevices = [];
     let latestAgentConfig = null;
     let lastAutoFilledEmail = "";
+    let isRefreshing = false;
+    let hasConnectedOnce = false;
+    let consecutiveFailures = 0;
+    let refreshSeq = 0;
 
     function getLoggedInEmail() {
       try {
@@ -1028,8 +1033,10 @@
         localStorage.setItem(AGENT_STORAGE_KEY, normalized);
       } catch (e) {}
       settingsLoaded = false;
+      consecutiveFailures = 0;
+      hasConnectedOnce = false;
       showToast("Bağlanılıyor: " + normalized);
-      refreshStatus();
+      refreshStatus(true);
     }
 
     function showToast(msg) {
@@ -1379,39 +1386,63 @@
       }
     }
 
-    async function refreshStatus() {
-      // 1. Try local agent first with fast 1800ms timeout
-      try {
-        const res = await fetchWithTimeout(apiUrl("/api/status"), {}, LOCAL_AGENT_TIMEOUT_MS);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        setAgentConnectionState("local");
-        renderStatusData(data, { mode: "local" });
-        return;
-      } catch (localErr) {
-        // 2. Automatically fall back to same-origin Render Cloud Relay snapshot
-      }
+    async function refreshStatus(force = false) {
+      if (isRefreshing && !force) return;
+      const seq = ++refreshSeq;
+      isRefreshing = true;
+
+      const localPromise = fetchWithTimeout(apiUrl("/api/status"), { cache: "no-store" }, LOCAL_AGENT_TIMEOUT_MS)
+        .then(async (res) => {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return await res.json();
+        });
+      const cloudPromise = fetchWithTimeout("/api/netwatch/snapshot?_t=" + Date.now(), { cache: "no-store" }, CLOUD_SNAPSHOT_TIMEOUT_MS)
+        .then(async (res) => {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return await res.json();
+        })
+        .catch(() => null);
 
       try {
-        const cloudRes = await fetchWithTimeout("/api/netwatch/snapshot", {}, 5000);
-        if (cloudRes.ok) {
-          const cloudData = await cloudRes.json();
-          if (cloudData && cloudData.has_snapshot && cloudData.snapshot) {
-            cloudMeta = {
-              last_push_at: cloudData.last_push_at || null,
-              agent_live: Boolean(cloudData.agent_live),
-            };
-            setAgentConnectionState("cloud", cloudMeta);
-            renderStatusData(cloudData.snapshot, { mode: "cloud", meta: cloudMeta });
+        // 1. Prefer local agent if it responds quickly
+        try {
+          const data = await localPromise;
+          if (seq !== refreshSeq) return;
+          if (data && typeof data === "object") {
+            consecutiveFailures = 0;
+            hasConnectedOnce = true;
+            setAgentConnectionState("local");
+            renderStatusData(data, { mode: "local" });
             return;
           }
+        } catch (localErr) {
+          // 2. Fall back to the already in-flight Cloud Relay snapshot
         }
-      } catch (cloudErr) {
-        // Both local and cloud unavailable
-      }
 
-      setAgentConnectionState("offline");
-      updateEmailUI(null);
+        const cloudData = await cloudPromise;
+        if (seq !== refreshSeq) return;
+        if (cloudData && cloudData.has_snapshot && cloudData.snapshot) {
+          consecutiveFailures = 0;
+          hasConnectedOnce = true;
+          cloudMeta = {
+            last_push_at: cloudData.last_push_at || null,
+            agent_live: Boolean(cloudData.agent_live),
+          };
+          setAgentConnectionState("cloud", cloudMeta);
+          renderStatusData(cloudData.snapshot, { mode: "cloud", meta: cloudMeta });
+          return;
+        }
+
+        consecutiveFailures += 1;
+        if (!hasConnectedOnce || consecutiveFailures >= 2) {
+          setAgentConnectionState("offline");
+          updateEmailUI(null);
+        }
+      } finally {
+        if (seq === refreshSeq) {
+          isRefreshing = false;
+        }
+      }
     }
 
     async function triggerScan() {

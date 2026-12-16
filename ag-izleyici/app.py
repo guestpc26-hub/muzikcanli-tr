@@ -1,5 +1,8 @@
+import errno
 import json
+import logging
 import os
+import sys
 import threading
 import time
 import urllib.error
@@ -7,6 +10,7 @@ import urllib.request
 import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from logging.handlers import RotatingFileHandler
 from urllib.parse import parse_qs, urlparse
 
 from database import (
@@ -30,9 +34,32 @@ from scanner import get_local_ip, scan_network
 
 HOST = "0.0.0.0"
 PORT = 5050
-STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+STATIC_DIR = os.path.join(BASE_DIR, "static")
+LOG_PATH = os.path.join(BASE_DIR, "ag_izleyici.log")
 DEFAULT_CLOUD_SYNC_URL = "https://muzikcanli-tr.onrender.com"
 CLOUD_SYNC_INTERVAL_SEC = 6
+
+
+def _setup_logger() -> logging.Logger:
+    log = logging.getLogger("ag_izleyici")
+    if log.handlers:
+        return log
+    log.setLevel(logging.INFO)
+    fmt = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s", "%Y-%m-%d %H:%M:%S")
+    file_handler = RotatingFileHandler(
+        LOG_PATH, maxBytes=512 * 1024, backupCount=1, encoding="utf-8"
+    )
+    file_handler.setFormatter(fmt)
+    log.addHandler(file_handler)
+    if sys.stdout is not None:
+        stream_handler = logging.StreamHandler(sys.stdout)
+        stream_handler.setFormatter(fmt)
+        log.addHandler(stream_handler)
+    return log
+
+
+logger = _setup_logger()
 
 state_lock = threading.Lock()
 cloud_push_lock = threading.Lock()
@@ -45,6 +72,9 @@ scanner_state = {
     "latest_new_alert": None,
     "wifi_topology": {"connected_ssid": "", "aps": []},
     "bluetooth_devices": [],
+    "cloud_sync_ok": False,
+    "last_cloud_sync": "",
+    "cloud_sync_error": "",
 }
 
 
@@ -283,6 +313,10 @@ def push_snapshot_to_cloud(cloud_url: str = "", process_commands: bool = True) -
     endpoint = f"{target_base}/api/netwatch/push"
     commands = []
 
+    with state_lock:
+        was_ok = bool(scanner_state.get("cloud_sync_ok"))
+    timeout = 30 if not was_ok else 15
+
     with cloud_push_lock:
         try:
             body = json.dumps({"snapshot": build_status_payload()}, ensure_ascii=False).encode("utf-8")
@@ -291,16 +325,25 @@ def push_snapshot_to_cloud(cloud_url: str = "", process_commands: bool = True) -
                 data=body,
                 headers={
                     "Content-Type": "application/json; charset=utf-8",
+                    "Accept": "application/json",
                     "User-Agent": "AgIzleyiciAgent/1.0",
                 },
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=6) as resp:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
                 raw = resp.read().decode("utf-8", errors="ignore")
                 data = json.loads(raw) if raw else {}
                 if isinstance(data, dict) and isinstance(data.get("commands"), list):
                     commands = data["commands"]
-        except Exception:
+            with state_lock:
+                scanner_state["cloud_sync_ok"] = True
+                scanner_state["last_cloud_sync"] = now_str()
+                scanner_state["cloud_sync_error"] = ""
+        except Exception as exc:
+            with state_lock:
+                scanner_state["cloud_sync_ok"] = False
+                scanner_state["cloud_sync_error"] = str(exc)
+            logger.warning("Bulut senkron hatası (%s): %s", endpoint, exc)
             return False
 
     if process_commands and commands:
@@ -312,12 +355,12 @@ def push_snapshot_to_cloud(cloud_url: str = "", process_commands: bool = True) -
 
 
 def background_cloud_sync_loop() -> None:
-    time.sleep(2)
+    time.sleep(1)
     while True:
         try:
             push_snapshot_to_cloud()
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Bulut senkron döngü hatası: %s", exc)
         time.sleep(CLOUD_SYNC_INTERVAL_SEC)
 
 
@@ -326,14 +369,18 @@ class DashboardHandler(BaseHTTPRequestHandler):
         pass
 
     def end_headers(self) -> None:
+        req_headers = self.headers.get("Access-Control-Request-Headers")
+        allow_headers = req_headers.strip() if req_headers else "Content-Type, Authorization, X-Requested-With"
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", allow_headers)
         self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Access-Control-Max-Age", "86400")
         super().end_headers()
 
     def do_OPTIONS(self) -> None:
         self.send_response(HTTPStatus.NO_CONTENT)
+        self.send_header("Content-Length", "0")
         self.end_headers()
 
     def _send_json(self, payload: dict, status: int = HTTPStatus.OK) -> None:
@@ -487,22 +534,36 @@ def main() -> None:
     init_db()
     load_config()
 
+    local_url = f"http://127.0.0.1:{PORT}"
+    try:
+        server = ThreadingHTTPServer((HOST, PORT), DashboardHandler)
+    except OSError as exc:
+        if exc.errno in (errno.EADDRINUSE, 10048) or getattr(exc, "winerror", None) == 10048:
+            msg = f"Ağ İzleyici zaten çalışıyor ({local_url})."
+            logger.info(msg)
+            if sys.stdout is not None:
+                print(msg)
+            if os.environ.get("NO_BROWSER") != "1":
+                webbrowser.open(local_url)
+            return
+        raise
+
     scanner_thread = threading.Thread(target=background_scanner_loop, daemon=True)
     scanner_thread.start()
 
     cloud_sync_thread = threading.Thread(target=background_cloud_sync_loop, daemon=True)
     cloud_sync_thread.start()
 
-    server = ThreadingHTTPServer((HOST, PORT), DashboardHandler)
-    local_url = f"http://127.0.0.1:{PORT}"
     lan_url = f"http://{get_local_ip()}:{PORT}"
     cloud_url = get_cloud_sync_url()
-    print("==================================================")
-    print(f"  Ağ İzleyici Başlatıldı: {local_url}")
-    print(f"  Telefon / Mobil Erişim: {lan_url}")
-    print(f"  Bulut Senkronizasyonu:  {cloud_url}/ag-izleyici/")
-    print("  Durdurmak için CTRL+C tuşlarına basın.")
-    print("==================================================")
+    logger.info("Ağ İzleyici başlatıldı: %s | LAN: %s | Bulut: %s/ag-izleyici/", local_url, lan_url, cloud_url)
+    if sys.stdout is not None:
+        print("==================================================")
+        print(f"  Ağ İzleyici Başlatıldı: {local_url}")
+        print(f"  Telefon / Mobil Erişim: {lan_url}")
+        print(f"  Bulut Senkronizasyonu:  {cloud_url}/ag-izleyici/")
+        print("  Durdurmak için CTRL+C tuşlarına basın.")
+        print("==================================================")
 
     if os.environ.get("NO_BROWSER") != "1":
         threading.Timer(1.2, lambda: webbrowser.open(local_url)).start()
@@ -510,7 +571,9 @@ def main() -> None:
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nAğ İzleyici kapatılıyor...")
+        logger.info("Ağ İzleyici kullanıcı tarafından kapatılıyor...")
+        if sys.stdout is not None:
+            print("\nAğ İzleyici kapatılıyor...")
         server.server_close()
 
 

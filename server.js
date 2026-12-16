@@ -337,6 +337,7 @@ const netwatchCommands = [];
 })();
 
 app.post('/api/netwatch/push', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   try {
     const body = req.body || {};
     const snapshot = (body.snapshot && typeof body.snapshot === 'object')
@@ -373,6 +374,7 @@ app.post('/api/netwatch/push', (req, res) => {
 });
 
 app.get('/api/netwatch/snapshot', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   const hasSnapshot = Boolean(netwatchSnapshot);
   const agentLive = Boolean(hasSnapshot && netwatchLastPushMs && (Date.now() - netwatchLastPushMs < 90000));
   return res.json({
