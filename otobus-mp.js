@@ -6,21 +6,43 @@
  */
 
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const DEFAULT_ROOM_CODE = 'SPANDAU-1';
+const DEFAULT_ROOM_CODE = 'TURKIYE-1';
 const MAX_PLAYERS_PER_ROOM = 16;
 const MAX_RADIO_HISTORY = 40;
 const STALE_PLAYER_MS = 30000;
+const BATCH_INTERVAL_MS = 83; // ~12 Hz compact batch
 
 const ALLOWED_MAPS = new Set([
+  'turkiye_map',
+  'euro_mega',
   'spandau',
   'grundorf',
-  'euro_mega',
   'calais_duisburg',
   'tr_balkan',
   'alps_italy'
 ]);
 
 const DEFAULT_ROOMS = [
+  {
+    code: 'TURKIYE-1',
+    name: '🇹🇷 Türkiye Açık Konvoy (Otobüs+Tır+Araba)',
+    mapId: 'turkiye_map',
+    year: 2025,
+    month: 6,
+    weather: 'clear',
+    season: 'summer',
+    hour: 11.5
+  },
+  {
+    code: 'EURO-MEGA',
+    name: '🇪🇺 Avrupa & Türkiye MEGA (Karışık)',
+    mapId: 'euro_mega',
+    year: 2024,
+    month: 6,
+    weather: 'clear',
+    season: 'summer',
+    hour: 12.0
+  },
   {
     code: 'SPANDAU-1',
     name: 'Berlin-Spandau Açık Sefer',
@@ -30,16 +52,6 @@ const DEFAULT_ROOMS = [
     weather: 'clear',
     season: 'autumn',
     hour: 10.5
-  },
-  {
-    code: 'EURO-MEGA',
-    name: 'Avrupa & Türkiye MEGA (Tır+Otobüs)',
-    mapId: 'euro_mega',
-    year: 2024,
-    month: 6,
-    weather: 'clear',
-    season: 'summer',
-    hour: 12.0
   },
   {
     code: 'CALAIS-DUIS',
@@ -64,13 +76,19 @@ const DEFAULT_ROOMS = [
 ];
 
 const DEFAULT_ROOM_CODES = new Set(DEFAULT_ROOMS.map((r) => r.code));
+const DEFAULT_ROOM_ORDER = new Map(DEFAULT_ROOMS.map((r, i) => [r.code, i]));
 
 function normalizeMapId(mapId) {
-  return ALLOWED_MAPS.has(mapId) ? mapId : 'spandau';
+  return ALLOWED_MAPS.has(mapId) ? mapId : 'turkiye_map';
 }
 
 function normalizeVehicleType(v) {
-  return v === 'truck' ? 'truck' : 'bus';
+  if (v === 'truck' || v === 'car' || v === 'bus') return v;
+  return 'bus';
+}
+
+function round2(value, fallback = 0) {
+  return Math.round(finiteOr(value, fallback) * 100) / 100;
 }
 
 function generateRoomCode(existingRooms) {
@@ -103,10 +121,10 @@ function clamp(value, min, max) {
 function createRoomObject(code, opts = {}, hostId = null) {
   const isDefault = DEFAULT_ROOM_CODES.has(code) || Boolean(opts.isDefault);
   const mapId = normalizeMapId(opts.mapId);
-  const defaultYear = mapId === 'spandau' || mapId === 'grundorf' ? 1989 : 2024;
+  const defaultYear = mapId === 'turkiye_map' ? 2025 : (mapId === 'spandau' || mapId === 'grundorf' ? 1989 : 2024);
   return {
     code,
-    name: sanitizeText(opts.name, code === DEFAULT_ROOM_CODE ? 'Berlin-Spandau Açık Sefer' : `Oda ${code}`, 44),
+    name: sanitizeText(opts.name, code === DEFAULT_ROOM_CODE ? '🇹🇷 Türkiye Açık Konvoy (Otobüs+Tır+Araba)' : `Oda ${code}`, 52),
     isPrivate: Boolean(opts.isPrivate),
     isDefault,
     mapId,
@@ -193,7 +211,7 @@ function buildLeaderboard(room) {
     vehicleType: p.vehicleType,
     liveryId: p.liveryId,
     cargoName: p.state.cargoName || '',
-    line: p.state.ibisLine || (p.vehicleType === 'truck' ? 'TIR' : '-'),
+    line: p.state.ibisLine || (p.vehicleType === 'truck' ? 'TIR' : (p.vehicleType === 'car' ? 'OTO' : '-')),
     dest: p.state.ibisDest || '',
     score: Math.round(finiteOr(p.state.score, 0)),
     delaySec: Math.round(finiteOr(p.state.delaySec, 0)),
@@ -216,6 +234,11 @@ function getPublicRoomList(rooms) {
   }
   list.sort((a, b) => {
     if (a.isDefault !== b.isDefault) return a.isDefault ? -1 : 1;
+    if (a.isDefault && b.isDefault) {
+      const oa = DEFAULT_ROOM_ORDER.has(a.code) ? DEFAULT_ROOM_ORDER.get(a.code) : 99;
+      const ob = DEFAULT_ROOM_ORDER.has(b.code) ? DEFAULT_ROOM_ORDER.get(b.code) : 99;
+      if (oa !== ob) return oa - ob;
+    }
     if (b.playerCount !== a.playerCount) return b.playerCount - a.playerCount;
     return a.name.localeCompare(b.name);
   });
@@ -232,7 +255,7 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
   const rooms = new Map();
   const socketToRoom = new Map();
 
-  // Always keep all 4 default public rooms alive
+  // Always keep all 5 default public rooms alive (TURKIYE-1 first)
   for (const def of DEFAULT_ROOMS) {
     rooms.set(def.code, createRoomObject(def.code, {
       name: def.name,
@@ -388,13 +411,14 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
 
   if (typeof interval.unref === 'function') interval.unref();
 
-  // Periodic batched bus states (15Hz) per active room for smooth interpolation
+  // Periodic batched compact vehicle states (12 Hz) per active room — excludes sender echo
   const batchInterval = setInterval(() => {
+    const ts = Date.now();
     for (const room of rooms.values()) {
       if (room.players.size < 2) continue;
-      const states = [];
+      const allStates = [];
       for (const p of room.players.values()) {
-        states.push({
+        allStates.push({
           id: p.id,
           name: p.name,
           busId: p.busId,
@@ -404,9 +428,14 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
           ...p.state
         });
       }
-      nsp.to(room.code).emit('bus:states', { roomCode: room.code, ts: Date.now(), states });
+      for (const recipientId of room.players.keys()) {
+        const others = allStates.filter((s) => s.id !== recipientId);
+        if (others.length > 0) {
+          nsp.to(recipientId).emit('bus:states', { roomCode: room.code, ts, states: others });
+        }
+      }
     }
-  }, 66);
+  }, BATCH_INTERVAL_MS);
 
   if (typeof batchInterval.unref === 'function') batchInterval.unref();
 
@@ -485,13 +514,13 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
         : player.state.doors;
 
       player.state = {
-        x: finiteOr(payload.x, player.state.x),
-        y: finiteOr(payload.y, player.state.y),
-        z: finiteOr(payload.z, player.state.z),
-        yaw: finiteOr(payload.yaw, player.state.yaw),
-        articulationAngleRad: clamp(finiteOr(payload.articulationAngleRad, 0), -1.35, 1.35),
-        speedKmh: clamp(finiteOr(payload.speedKmh, 0), -40, 130),
-        steerAngleRad: clamp(finiteOr(payload.steerAngleRad, 0), -1.1, 1.1),
+        x: round2(payload.x, player.state.x),
+        y: round2(payload.y, player.state.y),
+        z: round2(payload.z, player.state.z),
+        yaw: round2(payload.yaw, player.state.yaw),
+        articulationAngleRad: round2(clamp(finiteOr(payload.articulationAngleRad, 0), -1.35, 1.35)),
+        speedKmh: round2(clamp(finiteOr(payload.speedKmh, 0), -60, 280)),
+        steerAngleRad: round2(clamp(finiteOr(payload.steerAngleRad, 0), -1.1, 1.1)),
         doors: doorsArr,
         lightsOn: Boolean(payload.lightsOn),
         highBeamOn: Boolean(payload.highBeamOn),
@@ -506,17 +535,7 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
         score: clamp(Math.round(finiteOr(payload.score, 0)), 0, 10000),
         passengers: clamp(Math.round(finiteOr(payload.passengers, 0)), 0, 200)
       };
-
-      // Also broadcast fast delta update for low-latency consumers
-      socket.to(code).emit('bus:update', {
-        id: player.id,
-        name: player.name,
-        busId: player.busId,
-        vehicleType: player.vehicleType,
-        liveryId: player.liveryId,
-        routeId: player.routeId,
-        ...player.state
-      });
+      // Note: duplicate immediate `bus:update` removed — single 12 Hz `bus:states` batch eliminates lag!
     });
 
     socket.on('radio:send', (payload = {}, ack) => {
