@@ -11,6 +11,68 @@ const MAX_PLAYERS_PER_ROOM = 16;
 const MAX_RADIO_HISTORY = 40;
 const STALE_PLAYER_MS = 30000;
 
+const ALLOWED_MAPS = new Set([
+  'spandau',
+  'grundorf',
+  'euro_mega',
+  'calais_duisburg',
+  'tr_balkan',
+  'alps_italy'
+]);
+
+const DEFAULT_ROOMS = [
+  {
+    code: 'SPANDAU-1',
+    name: 'Berlin-Spandau Açık Sefer',
+    mapId: 'spandau',
+    year: 1989,
+    month: 10,
+    weather: 'clear',
+    season: 'autumn',
+    hour: 10.5
+  },
+  {
+    code: 'EURO-MEGA',
+    name: 'Avrupa & Türkiye MEGA (Tır+Otobüs)',
+    mapId: 'euro_mega',
+    year: 2024,
+    month: 6,
+    weather: 'clear',
+    season: 'summer',
+    hour: 12.0
+  },
+  {
+    code: 'CALAIS-DUIS',
+    name: 'Calais–Duisburg ETS 2 Koridor',
+    mapId: 'calais_duisburg',
+    year: 2024,
+    month: 6,
+    weather: 'overcast',
+    season: 'summer',
+    hour: 16.5
+  },
+  {
+    code: 'TR-BALKAN',
+    name: 'Türkiye–Balkanlar (Boğaz & Kapıkule)',
+    mapId: 'tr_balkan',
+    year: 2024,
+    month: 6,
+    weather: 'clear',
+    season: 'summer',
+    hour: 18.0
+  }
+];
+
+const DEFAULT_ROOM_CODES = new Set(DEFAULT_ROOMS.map((r) => r.code));
+
+function normalizeMapId(mapId) {
+  return ALLOWED_MAPS.has(mapId) ? mapId : 'spandau';
+}
+
+function normalizeVehicleType(v) {
+  return v === 'truck' ? 'truck' : 'bus';
+}
+
 function generateRoomCode(existingRooms) {
   for (let attempt = 0; attempt < 40; attempt++) {
     let code = '';
@@ -39,16 +101,19 @@ function clamp(value, min, max) {
 }
 
 function createRoomObject(code, opts = {}, hostId = null) {
+  const isDefault = DEFAULT_ROOM_CODES.has(code) || Boolean(opts.isDefault);
+  const mapId = normalizeMapId(opts.mapId);
+  const defaultYear = mapId === 'spandau' || mapId === 'grundorf' ? 1989 : 2024;
   return {
     code,
-    name: sanitizeText(opts.name, code === DEFAULT_ROOM_CODE ? 'Berlin-Spandau Açık Sefer' : `Oda ${code}`, 36),
+    name: sanitizeText(opts.name, code === DEFAULT_ROOM_CODE ? 'Berlin-Spandau Açık Sefer' : `Oda ${code}`, 44),
     isPrivate: Boolean(opts.isPrivate),
-    isDefault: code === DEFAULT_ROOM_CODE,
-    mapId: opts.mapId === 'grundorf' ? 'grundorf' : 'spandau',
-    year: Math.round(clamp(finiteOr(opts.year, 1989), 1986, 1994)),
-    month: Math.round(clamp(finiteOr(opts.month, 10), 1, 12)),
+    isDefault,
+    mapId,
+    year: Math.round(clamp(finiteOr(opts.year, defaultYear), 1986, 2026)),
+    month: Math.round(clamp(finiteOr(opts.month, mapId === 'spandau' ? 10 : 6), 1, 12)),
     weather: sanitizeText(opts.weather, 'clear', 16),
-    season: sanitizeText(opts.season, 'autumn', 16),
+    season: sanitizeText(opts.season, mapId === 'spandau' ? 'autumn' : 'summer', 16),
     hour: clamp(finiteOr(opts.hour, 10.5), 0, 23.99),
     hostId,
     players: new Map(),
@@ -93,8 +158,11 @@ function serializePlayer(player) {
     id: player.id,
     name: player.name,
     busId: player.busId,
+    vehicleType: player.vehicleType,
     liveryId: player.liveryId,
     routeId: player.routeId,
+    cargoId: player.state.cargoId,
+    cargoName: player.state.cargoName,
     x: player.state.x,
     y: player.state.y,
     z: player.state.z,
@@ -104,6 +172,8 @@ function serializePlayer(player) {
     steerAngleRad: player.state.steerAngleRad,
     doors: player.state.doors,
     lightsOn: player.state.lightsOn,
+    highBeamOn: player.state.highBeamOn,
+    beaconOn: player.state.beaconOn,
     indicators: player.state.indicators,
     hazardOn: player.state.hazardOn,
     ibisLine: player.state.ibisLine,
@@ -120,8 +190,10 @@ function buildLeaderboard(room) {
     id: p.id,
     name: p.name,
     busId: p.busId,
+    vehicleType: p.vehicleType,
     liveryId: p.liveryId,
-    line: p.state.ibisLine || '-',
+    cargoName: p.state.cargoName || '',
+    line: p.state.ibisLine || (p.vehicleType === 'truck' ? 'TIR' : '-'),
     dest: p.state.ibisDest || '',
     score: Math.round(finiteOr(p.state.score, 0)),
     delaySec: Math.round(finiteOr(p.state.delaySec, 0)),
@@ -160,17 +232,20 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
   const rooms = new Map();
   const socketToRoom = new Map();
 
-  // Always keep default public room alive
-  rooms.set(DEFAULT_ROOM_CODE, createRoomObject(DEFAULT_ROOM_CODE, {
-    name: 'Berlin-Spandau Açık Sefer',
-    isPrivate: false,
-    mapId: 'spandau',
-    year: 1989,
-    month: 10,
-    weather: 'clear',
-    season: 'autumn',
-    hour: 10.5
-  }));
+  // Always keep all 4 default public rooms alive
+  for (const def of DEFAULT_ROOMS) {
+    rooms.set(def.code, createRoomObject(def.code, {
+      name: def.name,
+      isPrivate: false,
+      isDefault: true,
+      mapId: def.mapId,
+      year: def.year,
+      month: def.month,
+      weather: def.weather,
+      season: def.season,
+      hour: def.hour
+    }));
+  }
 
   function broadcastRoomsList() {
     nsp.emit('rooms:list', getPublicRoomList(rooms));
@@ -226,10 +301,11 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
 
     const player = {
       id: socket.id,
-      name: sanitizeText(cfg.playerName, 'BVG Sürücü', 24),
-      busId: sanitizeText(cfg.busId, 'ng272', 16),
-      liveryId: sanitizeText(cfg.liveryId, 'bvg1989', 24),
-      routeId: sanitizeText(cfg.routeId, 'line5_out', 24),
+      name: sanitizeText(cfg.playerName, 'Kaptan', 24),
+      busId: sanitizeText(cfg.busId, 'ng272', 24),
+      vehicleType: normalizeVehicleType(cfg.vehicleType),
+      liveryId: sanitizeText(cfg.liveryId, 'bvg1989', 28),
+      routeId: sanitizeText(cfg.routeId, 'line5_out', 28),
       updatedAt: Date.now(),
       state: {
         x: finiteOr(cfg.x, 520),
@@ -241,8 +317,12 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
         steerAngleRad: 0,
         doors: [0, 0, 0],
         lightsOn: false,
+        highBeamOn: false,
+        beaconOn: false,
         indicators: 0,
         hazardOn: false,
+        cargoId: sanitizeText(cfg.cargoId, '', 24),
+        cargoName: sanitizeText(cfg.cargoName, '', 40),
         ibisLine: '',
         ibisDest: '',
         delaySec: 0,
@@ -318,6 +398,7 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
           id: p.id,
           name: p.name,
           busId: p.busId,
+          vehicleType: p.vehicleType,
           liveryId: p.liveryId,
           routeId: p.routeId,
           ...p.state
@@ -394,9 +475,10 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
       if (!player) return;
 
       player.updatedAt = Date.now();
-      if (payload.busId) player.busId = sanitizeText(payload.busId, player.busId, 16);
-      if (payload.liveryId) player.liveryId = sanitizeText(payload.liveryId, player.liveryId, 24);
-      if (payload.routeId) player.routeId = sanitizeText(payload.routeId, player.routeId, 24);
+      if (payload.busId) player.busId = sanitizeText(payload.busId, player.busId, 24);
+      if (payload.vehicleType) player.vehicleType = normalizeVehicleType(payload.vehicleType);
+      if (payload.liveryId) player.liveryId = sanitizeText(payload.liveryId, player.liveryId, 28);
+      if (payload.routeId) player.routeId = sanitizeText(payload.routeId, player.routeId, 28);
 
       const doorsArr = Array.isArray(payload.doors)
         ? payload.doors.slice(0, 4).map((d) => clamp(finiteOr(d, 0), 0, 1))
@@ -407,15 +489,19 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
         y: finiteOr(payload.y, player.state.y),
         z: finiteOr(payload.z, player.state.z),
         yaw: finiteOr(payload.yaw, player.state.yaw),
-        articulationAngleRad: clamp(finiteOr(payload.articulationAngleRad, 0), -1.2, 1.2),
-        speedKmh: clamp(finiteOr(payload.speedKmh, 0), -40, 120),
+        articulationAngleRad: clamp(finiteOr(payload.articulationAngleRad, 0), -1.35, 1.35),
+        speedKmh: clamp(finiteOr(payload.speedKmh, 0), -40, 130),
         steerAngleRad: clamp(finiteOr(payload.steerAngleRad, 0), -1.1, 1.1),
         doors: doorsArr,
         lightsOn: Boolean(payload.lightsOn),
+        highBeamOn: Boolean(payload.highBeamOn),
+        beaconOn: Boolean(payload.beaconOn),
         indicators: clamp(Math.round(finiteOr(payload.indicators, 0)), -1, 1),
         hazardOn: Boolean(payload.hazardOn),
-        ibisLine: sanitizeText(payload.ibisLine, '', 8),
-        ibisDest: sanitizeText(payload.ibisDest, '', 28),
+        cargoId: sanitizeText(payload.cargoId, player.state.cargoId || '', 24),
+        cargoName: sanitizeText(payload.cargoName, player.state.cargoName || '', 40),
+        ibisLine: sanitizeText(payload.ibisLine, '', 10),
+        ibisDest: sanitizeText(payload.ibisDest, '', 32),
         delaySec: clamp(Math.round(finiteOr(payload.delaySec, 0)), -3600, 3600),
         score: clamp(Math.round(finiteOr(payload.score, 0)), 0, 10000),
         passengers: clamp(Math.round(finiteOr(payload.passengers, 0)), 0, 200)
@@ -426,6 +512,7 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
         id: player.id,
         name: player.name,
         busId: player.busId,
+        vehicleType: player.vehicleType,
         liveryId: player.liveryId,
         routeId: player.routeId,
         ...player.state
@@ -474,8 +561,8 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
         return;
       }
 
-      if (payload.mapId === 'spandau' || payload.mapId === 'grundorf') room.mapId = payload.mapId;
-      if (payload.year !== undefined) room.year = Math.round(clamp(finiteOr(payload.year, room.year), 1986, 1994));
+      if (ALLOWED_MAPS.has(payload.mapId)) room.mapId = payload.mapId;
+      if (payload.year !== undefined) room.year = Math.round(clamp(finiteOr(payload.year, room.year), 1986, 2026));
       if (payload.month !== undefined) room.month = Math.round(clamp(finiteOr(payload.month, room.month), 1, 12));
       if (payload.weather) room.weather = sanitizeText(payload.weather, room.weather, 16);
       if (payload.season) room.season = sanitizeText(payload.season, room.season, 16);
