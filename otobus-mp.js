@@ -6,13 +6,15 @@
  */
 
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const DEFAULT_ROOM_CODE = 'TURKIYE-1';
-const MAX_PLAYERS_PER_ROOM = 16;
+const DEFAULT_ROOM_CODE = 'DUNYA-1';
+const MAX_PLAYERS_PER_ROOM = 64;
 const MAX_RADIO_HISTORY = 40;
 const STALE_PLAYER_MS = 30000;
 const BATCH_INTERVAL_MS = 83; // ~12 Hz compact batch
 
 const ALLOWED_MAPS = new Set([
+  'full_world',
+  'wiesbaden',
   'turkiye_map',
   'euro_mega',
   'spandau',
@@ -24,54 +26,14 @@ const ALLOWED_MAPS = new Set([
 
 const DEFAULT_ROOMS = [
   {
-    code: 'TURKIYE-1',
-    name: '🇹🇷 Türkiye Açık Konvoy (Otobüs+Tır+Araba)',
-    mapId: 'turkiye_map',
+    code: 'DUNYA-1',
+    name: '🌍 Tek Sunucu — Tam Harita (Otobüs + Tır + Araba)',
+    mapId: 'full_world',
     year: 2025,
     month: 6,
     weather: 'clear',
     season: 'summer',
-    hour: 11.5
-  },
-  {
-    code: 'EURO-MEGA',
-    name: '🇪🇺 Avrupa & Türkiye MEGA (Karışık)',
-    mapId: 'euro_mega',
-    year: 2024,
-    month: 6,
-    weather: 'clear',
-    season: 'summer',
-    hour: 12.0
-  },
-  {
-    code: 'SPANDAU-1',
-    name: 'Berlin-Spandau Açık Sefer',
-    mapId: 'spandau',
-    year: 1989,
-    month: 10,
-    weather: 'clear',
-    season: 'autumn',
-    hour: 10.5
-  },
-  {
-    code: 'CALAIS-DUIS',
-    name: 'Calais–Duisburg ETS 2 Koridor',
-    mapId: 'calais_duisburg',
-    year: 2024,
-    month: 6,
-    weather: 'overcast',
-    season: 'summer',
-    hour: 16.5
-  },
-  {
-    code: 'TR-BALKAN',
-    name: 'Türkiye–Balkanlar (Boğaz & Kapıkule)',
-    mapId: 'tr_balkan',
-    year: 2024,
-    month: 6,
-    weather: 'clear',
-    season: 'summer',
-    hour: 18.0
+    hour: 13.5
   }
 ];
 
@@ -79,7 +41,7 @@ const DEFAULT_ROOM_CODES = new Set(DEFAULT_ROOMS.map((r) => r.code));
 const DEFAULT_ROOM_ORDER = new Map(DEFAULT_ROOMS.map((r, i) => [r.code, i]));
 
 function normalizeMapId(mapId) {
-  return ALLOWED_MAPS.has(mapId) ? mapId : 'turkiye_map';
+  return ALLOWED_MAPS.has(mapId) ? mapId : 'full_world';
 }
 
 function normalizeVehicleType(v) {
@@ -121,10 +83,10 @@ function clamp(value, min, max) {
 function createRoomObject(code, opts = {}, hostId = null) {
   const isDefault = DEFAULT_ROOM_CODES.has(code) || Boolean(opts.isDefault);
   const mapId = normalizeMapId(opts.mapId);
-  const defaultYear = mapId === 'turkiye_map' ? 2025 : (mapId === 'spandau' || mapId === 'grundorf' ? 1989 : 2024);
+  const defaultYear = (mapId === 'full_world' || mapId === 'turkiye_map') ? 2025 : (mapId === 'spandau' || mapId === 'grundorf' ? 1989 : 2024);
   return {
     code,
-    name: sanitizeText(opts.name, code === DEFAULT_ROOM_CODE ? '🇹🇷 Türkiye Açık Konvoy (Otobüs+Tır+Araba)' : `Oda ${code}`, 52),
+    name: sanitizeText(opts.name, code === DEFAULT_ROOM_CODE ? '🌍 Tek Sunucu — Tam Harita (Otobüs + Tır + Araba)' : `Oda ${code}`, 64),
     isPrivate: Boolean(opts.isPrivate),
     isDefault,
     mapId,
@@ -132,7 +94,7 @@ function createRoomObject(code, opts = {}, hostId = null) {
     month: Math.round(clamp(finiteOr(opts.month, mapId === 'spandau' ? 10 : 6), 1, 12)),
     weather: sanitizeText(opts.weather, 'clear', 16),
     season: sanitizeText(opts.season, mapId === 'spandau' ? 'autumn' : 'summer', 16),
-    hour: clamp(finiteOr(opts.hour, 10.5), 0, 23.99),
+    hour: clamp(finiteOr(opts.hour, 13.5), 0, 23.99),
     hostId,
     players: new Map(),
     radioHistory: [],
@@ -255,7 +217,7 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
   const rooms = new Map();
   const socketToRoom = new Map();
 
-  // Always keep all 5 default public rooms alive (TURKIYE-1 first)
+  // Always keep the single default unified public server (DUNYA-1) alive
   for (const def of DEFAULT_ROOMS) {
     rooms.set(def.code, createRoomObject(def.code, {
       name: def.name,
@@ -297,6 +259,12 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
     if (!room) return;
 
     const removed = room.players.get(socket.id);
+    const leftInfo = removed ? {
+      id: removed.id,
+      name: removed.name,
+      vehicleType: removed.vehicleType,
+      busId: removed.busId
+    } : null;
     room.players.delete(socket.id);
 
     if (room.hostId === socket.id) {
@@ -307,8 +275,8 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
       }
     }
 
-    if (removed) {
-      nsp.to(room.code).emit('player:left', { id: removed.id, name: removed.name });
+    if (leftInfo) {
+      nsp.to(room.code).emit('player:left', leftInfo);
     }
 
     if (room.players.size === 0 && !room.isDefault) {
@@ -363,7 +331,34 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
     socket.join(room.code);
 
     const players = Array.from(room.players.values()).map(serializePlayer);
-    socket.to(room.code).emit('player:joined', serializePlayer(player));
+    socket.to(room.code).emit('player:joined', {
+      id: player.id,
+      name: player.name,
+      vehicleType: player.vehicleType,
+      busId: player.busId,
+      liveryId: player.liveryId,
+      x: player.state.x,
+      y: player.state.y,
+      z: player.state.z,
+      yaw: player.state.yaw,
+      cargoId: player.state.cargoId,
+      cargoName: player.state.cargoName,
+      routeId: player.routeId,
+      speedKmh: player.state.speedKmh,
+      steerAngleRad: player.state.steerAngleRad,
+      articulationAngleRad: player.state.articulationAngleRad,
+      doors: player.state.doors,
+      lightsOn: player.state.lightsOn,
+      highBeamOn: player.state.highBeamOn,
+      beaconOn: player.state.beaconOn,
+      indicators: player.state.indicators,
+      hazardOn: player.state.hazardOn,
+      ibisLine: player.state.ibisLine,
+      ibisDest: player.state.ibisDest,
+      delaySec: player.state.delaySec,
+      score: player.state.score,
+      passengers: player.state.passengers
+    });
     broadcastRoomPlayers(room);
     broadcastRoomsList();
 
@@ -381,9 +376,16 @@ function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
       let removedAny = false;
       for (const [sid, p] of room.players.entries()) {
         if (now - p.updatedAt > STALE_PLAYER_MS && !nsp.sockets.has(sid)) {
+          const leftInfo = {
+            id: p.id,
+            name: p.name,
+            vehicleType: p.vehicleType,
+            busId: p.busId
+          };
           room.players.delete(sid);
           socketToRoom.delete(sid);
           removedAny = true;
+          nsp.to(room.code).emit('player:left', leftInfo);
           if (room.hostId === sid) {
             const nextP = room.players.values().next().value;
             room.hostId = nextP ? nextP.id : null;
