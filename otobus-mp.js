@@ -1,0 +1,514 @@
+'use strict';
+
+/**
+ * OMSI 2: Modern Edition — Multiplayer Socket.IO Namespace Handler
+ * Can be mounted standalone (`server.js`) or inside `muzikcanli-tr` at `/otobus-oyunu/`.
+ */
+
+const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const DEFAULT_ROOM_CODE = 'SPANDAU-1';
+const MAX_PLAYERS_PER_ROOM = 16;
+const MAX_RADIO_HISTORY = 40;
+const STALE_PLAYER_MS = 30000;
+
+function generateRoomCode(existingRooms) {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    let code = '';
+    for (let i = 0; i < 5; i++) {
+      code += ROOM_CODE_CHARS[Math.floor(Math.random() * ROOM_CODE_CHARS.length)];
+    }
+    if (!existingRooms.has(code)) return code;
+  }
+  return 'OM' + String(Date.now()).slice(-3);
+}
+
+function sanitizeText(value, fallback = '', maxLen = 40) {
+  if (typeof value !== 'string') return fallback;
+  const cleaned = value.replace(/[\r\n\t<>]/g, ' ').trim();
+  if (!cleaned) return fallback;
+  return cleaned.slice(0, maxLen);
+}
+
+function finiteOr(value, fallback = 0) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function createRoomObject(code, opts = {}, hostId = null) {
+  return {
+    code,
+    name: sanitizeText(opts.name, code === DEFAULT_ROOM_CODE ? 'Berlin-Spandau Açık Sefer' : `Oda ${code}`, 36),
+    isPrivate: Boolean(opts.isPrivate),
+    isDefault: code === DEFAULT_ROOM_CODE,
+    mapId: opts.mapId === 'grundorf' ? 'grundorf' : 'spandau',
+    year: Math.round(clamp(finiteOr(opts.year, 1989), 1986, 1994)),
+    month: Math.round(clamp(finiteOr(opts.month, 10), 1, 12)),
+    weather: sanitizeText(opts.weather, 'clear', 16),
+    season: sanitizeText(opts.season, 'autumn', 16),
+    hour: clamp(finiteOr(opts.hour, 10.5), 0, 23.99),
+    hostId,
+    players: new Map(),
+    radioHistory: [],
+    createdAt: Date.now()
+  };
+}
+
+function serializeWorldState(room) {
+  return {
+    roomCode: room.code,
+    mapId: room.mapId,
+    year: room.year,
+    month: room.month,
+    weather: room.weather,
+    season: room.season,
+    hour: room.hour,
+    hostId: room.hostId
+  };
+}
+
+function serializeRoomSummary(room) {
+  return {
+    code: room.code,
+    name: room.name,
+    isPrivate: room.isPrivate,
+    isDefault: room.isDefault,
+    mapId: room.mapId,
+    year: room.year,
+    month: room.month,
+    weather: room.weather,
+    season: room.season,
+    hour: room.hour,
+    hostId: room.hostId,
+    playerCount: room.players.size,
+    maxPlayers: MAX_PLAYERS_PER_ROOM
+  };
+}
+
+function serializePlayer(player) {
+  return {
+    id: player.id,
+    name: player.name,
+    busId: player.busId,
+    liveryId: player.liveryId,
+    routeId: player.routeId,
+    x: player.state.x,
+    y: player.state.y,
+    z: player.state.z,
+    yaw: player.state.yaw,
+    articulationAngleRad: player.state.articulationAngleRad,
+    speedKmh: player.state.speedKmh,
+    steerAngleRad: player.state.steerAngleRad,
+    doors: player.state.doors,
+    lightsOn: player.state.lightsOn,
+    indicators: player.state.indicators,
+    hazardOn: player.state.hazardOn,
+    ibisLine: player.state.ibisLine,
+    ibisDest: player.state.ibisDest,
+    delaySec: player.state.delaySec,
+    score: player.state.score,
+    passengers: player.state.passengers,
+    updatedAt: player.updatedAt
+  };
+}
+
+function buildLeaderboard(room) {
+  const list = Array.from(room.players.values()).map((p) => ({
+    id: p.id,
+    name: p.name,
+    busId: p.busId,
+    liveryId: p.liveryId,
+    line: p.state.ibisLine || '-',
+    dest: p.state.ibisDest || '',
+    score: Math.round(finiteOr(p.state.score, 0)),
+    delaySec: Math.round(finiteOr(p.state.delaySec, 0)),
+    passengers: Math.round(finiteOr(p.state.passengers, 0)),
+    speedKmh: Math.round(finiteOr(p.state.speedKmh, 0))
+  }));
+  list.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return Math.abs(a.delaySec) - Math.abs(b.delaySec);
+  });
+  return list;
+}
+
+function getPublicRoomList(rooms) {
+  const list = [];
+  for (const room of rooms.values()) {
+    if (!room.isPrivate) {
+      list.push(serializeRoomSummary(room));
+    }
+  }
+  list.sort((a, b) => {
+    if (a.isDefault !== b.isDefault) return a.isDefault ? -1 : 1;
+    if (b.playerCount !== a.playerCount) return b.playerCount - a.playerCount;
+    return a.name.localeCompare(b.name);
+  });
+  return list;
+}
+
+/**
+ * Attaches the OMSI 2 multiplayer Socket.IO namespace to an existing Socket.IO server.
+ * @param {import('socket.io').Server} io
+ * @param {string} namespacePath
+ */
+function attachOmsiMultiplayer(io, namespacePath = '/omsi-mp') {
+  const nsp = io.of(namespacePath);
+  const rooms = new Map();
+  const socketToRoom = new Map();
+
+  // Always keep default public room alive
+  rooms.set(DEFAULT_ROOM_CODE, createRoomObject(DEFAULT_ROOM_CODE, {
+    name: 'Berlin-Spandau Açık Sefer',
+    isPrivate: false,
+    mapId: 'spandau',
+    year: 1989,
+    month: 10,
+    weather: 'clear',
+    season: 'autumn',
+    hour: 10.5
+  }));
+
+  function broadcastRoomsList() {
+    nsp.emit('rooms:list', getPublicRoomList(rooms));
+  }
+
+  function broadcastRoomPlayers(room) {
+    const players = Array.from(room.players.values()).map(serializePlayer);
+    nsp.to(room.code).emit('room:players', {
+      roomCode: room.code,
+      hostId: room.hostId,
+      players
+    });
+    nsp.to(room.code).emit('leaderboard:update', {
+      roomCode: room.code,
+      entries: buildLeaderboard(room)
+    });
+  }
+
+  function leaveCurrentRoom(socket) {
+    const prevCode = socketToRoom.get(socket.id);
+    if (!prevCode) return;
+    socketToRoom.delete(socket.id);
+    socket.leave(prevCode);
+
+    const room = rooms.get(prevCode);
+    if (!room) return;
+
+    const removed = room.players.get(socket.id);
+    room.players.delete(socket.id);
+
+    if (room.hostId === socket.id) {
+      const nextPlayer = room.players.values().next().value;
+      room.hostId = nextPlayer ? nextPlayer.id : null;
+      if (room.hostId) {
+        nsp.to(room.code).emit('world:state', serializeWorldState(room));
+      }
+    }
+
+    if (removed) {
+      nsp.to(room.code).emit('player:left', { id: removed.id, name: removed.name });
+    }
+
+    if (room.players.size === 0 && !room.isDefault) {
+      rooms.delete(prevCode);
+    } else {
+      broadcastRoomPlayers(room);
+    }
+    broadcastRoomsList();
+  }
+
+  function joinRoomInternal(socket, room, cfg = {}) {
+    leaveCurrentRoom(socket);
+
+    const player = {
+      id: socket.id,
+      name: sanitizeText(cfg.playerName, 'BVG Sürücü', 24),
+      busId: sanitizeText(cfg.busId, 'ng272', 16),
+      liveryId: sanitizeText(cfg.liveryId, 'bvg1989', 24),
+      routeId: sanitizeText(cfg.routeId, 'line5_out', 24),
+      updatedAt: Date.now(),
+      state: {
+        x: finiteOr(cfg.x, 520),
+        y: finiteOr(cfg.y, 0),
+        z: finiteOr(cfg.z, 2.8),
+        yaw: finiteOr(cfg.yaw, -Math.PI / 2),
+        articulationAngleRad: 0,
+        speedKmh: 0,
+        steerAngleRad: 0,
+        doors: [0, 0, 0],
+        lightsOn: false,
+        indicators: 0,
+        hazardOn: false,
+        ibisLine: '',
+        ibisDest: '',
+        delaySec: 0,
+        score: 100,
+        passengers: 0
+      }
+    };
+
+    if (!room.hostId) {
+      room.hostId = socket.id;
+    }
+
+    room.players.set(socket.id, player);
+    socketToRoom.set(socket.id, room.code);
+    socket.join(room.code);
+
+    const players = Array.from(room.players.values()).map(serializePlayer);
+    socket.to(room.code).emit('player:joined', serializePlayer(player));
+    broadcastRoomPlayers(room);
+    broadcastRoomsList();
+
+    return { player, players };
+  }
+
+  // Periodic leaderboard & stale cleanup (every 4s)
+  const interval = setInterval(() => {
+    const now = Date.now();
+    let roomsChanged = false;
+
+    for (const room of rooms.values()) {
+      if (room.players.size === 0) continue;
+
+      let removedAny = false;
+      for (const [sid, p] of room.players.entries()) {
+        if (now - p.updatedAt > STALE_PLAYER_MS && !nsp.sockets.has(sid)) {
+          room.players.delete(sid);
+          socketToRoom.delete(sid);
+          removedAny = true;
+          if (room.hostId === sid) {
+            const nextP = room.players.values().next().value;
+            room.hostId = nextP ? nextP.id : null;
+          }
+        }
+      }
+
+      if (removedAny) {
+        roomsChanged = true;
+        if (room.players.size === 0 && !room.isDefault) {
+          rooms.delete(room.code);
+          continue;
+        }
+        broadcastRoomPlayers(room);
+      } else {
+        nsp.to(room.code).emit('leaderboard:update', {
+          roomCode: room.code,
+          entries: buildLeaderboard(room)
+        });
+      }
+    }
+
+    if (roomsChanged) broadcastRoomsList();
+  }, 4000);
+
+  if (typeof interval.unref === 'function') interval.unref();
+
+  // Periodic batched bus states (15Hz) per active room for smooth interpolation
+  const batchInterval = setInterval(() => {
+    for (const room of rooms.values()) {
+      if (room.players.size < 2) continue;
+      const states = [];
+      for (const p of room.players.values()) {
+        states.push({
+          id: p.id,
+          name: p.name,
+          busId: p.busId,
+          liveryId: p.liveryId,
+          routeId: p.routeId,
+          ...p.state
+        });
+      }
+      nsp.to(room.code).emit('bus:states', { roomCode: room.code, ts: Date.now(), states });
+    }
+  }, 66);
+
+  if (typeof batchInterval.unref === 'function') batchInterval.unref();
+
+  nsp.on('connection', (socket) => {
+    // Immediately send current public room list
+    socket.emit('rooms:list', getPublicRoomList(rooms));
+
+    socket.on('rooms:list', (ack) => {
+      const list = getPublicRoomList(rooms);
+      socket.emit('rooms:list', list);
+      if (typeof ack === 'function') ack({ ok: true, rooms: list });
+    });
+
+    socket.on('room:create', (payload = {}, ack) => {
+      const code = generateRoomCode(rooms);
+      const room = createRoomObject(code, payload, socket.id);
+      rooms.set(code, room);
+
+      const { player, players } = joinRoomInternal(socket, room, payload);
+      const res = {
+        ok: true,
+        roomCode: code,
+        playerId: player.id,
+        room: serializeRoomSummary(room),
+        players,
+        radioHistory: room.radioHistory
+      };
+      if (typeof ack === 'function') ack(res);
+    });
+
+    socket.on('room:join', (payload = {}, ack) => {
+      const rawCode = sanitizeText(payload.roomCode, DEFAULT_ROOM_CODE, 16).toUpperCase();
+      let room = rooms.get(rawCode);
+      if (!room) {
+        if (typeof ack === 'function') ack({ ok: false, error: 'Oda bulunamadı / Room not found' });
+        return;
+      }
+      if (room.players.size >= MAX_PLAYERS_PER_ROOM) {
+        if (typeof ack === 'function') ack({ ok: false, error: 'Oda dolu / Room is full' });
+        return;
+      }
+
+      const { player, players } = joinRoomInternal(socket, room, payload);
+      const res = {
+        ok: true,
+        roomCode: room.code,
+        playerId: player.id,
+        room: serializeRoomSummary(room),
+        players,
+        radioHistory: room.radioHistory
+      };
+      if (typeof ack === 'function') ack(res);
+    });
+
+    socket.on('room:leave', (ack) => {
+      leaveCurrentRoom(socket);
+      if (typeof ack === 'function') ack({ ok: true });
+    });
+
+    socket.on('bus:state', (payload) => {
+      const code = socketToRoom.get(socket.id);
+      if (!code || !payload || typeof payload !== 'object') return;
+      const room = rooms.get(code);
+      if (!room) return;
+      const player = room.players.get(socket.id);
+      if (!player) return;
+
+      player.updatedAt = Date.now();
+      if (payload.busId) player.busId = sanitizeText(payload.busId, player.busId, 16);
+      if (payload.liveryId) player.liveryId = sanitizeText(payload.liveryId, player.liveryId, 24);
+      if (payload.routeId) player.routeId = sanitizeText(payload.routeId, player.routeId, 24);
+
+      const doorsArr = Array.isArray(payload.doors)
+        ? payload.doors.slice(0, 4).map((d) => clamp(finiteOr(d, 0), 0, 1))
+        : player.state.doors;
+
+      player.state = {
+        x: finiteOr(payload.x, player.state.x),
+        y: finiteOr(payload.y, player.state.y),
+        z: finiteOr(payload.z, player.state.z),
+        yaw: finiteOr(payload.yaw, player.state.yaw),
+        articulationAngleRad: clamp(finiteOr(payload.articulationAngleRad, 0), -1.2, 1.2),
+        speedKmh: clamp(finiteOr(payload.speedKmh, 0), -40, 120),
+        steerAngleRad: clamp(finiteOr(payload.steerAngleRad, 0), -1.1, 1.1),
+        doors: doorsArr,
+        lightsOn: Boolean(payload.lightsOn),
+        indicators: clamp(Math.round(finiteOr(payload.indicators, 0)), -1, 1),
+        hazardOn: Boolean(payload.hazardOn),
+        ibisLine: sanitizeText(payload.ibisLine, '', 8),
+        ibisDest: sanitizeText(payload.ibisDest, '', 28),
+        delaySec: clamp(Math.round(finiteOr(payload.delaySec, 0)), -3600, 3600),
+        score: clamp(Math.round(finiteOr(payload.score, 0)), 0, 10000),
+        passengers: clamp(Math.round(finiteOr(payload.passengers, 0)), 0, 200)
+      };
+
+      // Also broadcast fast delta update for low-latency consumers
+      socket.to(code).emit('bus:update', {
+        id: player.id,
+        name: player.name,
+        busId: player.busId,
+        liveryId: player.liveryId,
+        routeId: player.routeId,
+        ...player.state
+      });
+    });
+
+    socket.on('radio:send', (payload = {}, ack) => {
+      const code = socketToRoom.get(socket.id);
+      if (!code) {
+        if (typeof ack === 'function') ack({ ok: false, error: 'Not in a room' });
+        return;
+      }
+      const room = rooms.get(code);
+      const player = room && room.players.get(socket.id);
+      if (!room || !player) return;
+
+      const text = sanitizeText(payload.text, '', 180);
+      if (!text) return;
+
+      const msg = {
+        id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        senderId: player.id,
+        senderName: player.name,
+        busId: player.busId,
+        line: player.state.ibisLine || '',
+        text,
+        ts: Date.now()
+      };
+
+      room.radioHistory.push(msg);
+      if (room.radioHistory.length > MAX_RADIO_HISTORY) {
+        room.radioHistory.shift();
+      }
+
+      nsp.to(code).emit('radio:message', msg);
+      if (typeof ack === 'function') ack({ ok: true, message: msg });
+    });
+
+    socket.on('world:update', (payload = {}, ack) => {
+      const code = socketToRoom.get(socket.id);
+      if (!code) return;
+      const room = rooms.get(code);
+      if (!room) return;
+      if (room.hostId && room.hostId !== socket.id) {
+        if (typeof ack === 'function') ack({ ok: false, error: 'Only host can change world state' });
+        return;
+      }
+
+      if (payload.mapId === 'spandau' || payload.mapId === 'grundorf') room.mapId = payload.mapId;
+      if (payload.year !== undefined) room.year = Math.round(clamp(finiteOr(payload.year, room.year), 1986, 1994));
+      if (payload.month !== undefined) room.month = Math.round(clamp(finiteOr(payload.month, room.month), 1, 12));
+      if (payload.weather) room.weather = sanitizeText(payload.weather, room.weather, 16);
+      if (payload.season) room.season = sanitizeText(payload.season, room.season, 16);
+      if (payload.hour !== undefined) room.hour = clamp(finiteOr(payload.hour, room.hour), 0, 23.99);
+
+      const state = serializeWorldState(room);
+      nsp.to(code).emit('world:state', state);
+      broadcastRoomsList();
+      if (typeof ack === 'function') ack({ ok: true, world: state });
+    });
+
+    socket.on('leaderboard:update', (ack) => {
+      const code = socketToRoom.get(socket.id);
+      const room = code ? rooms.get(code) : null;
+      const entries = room ? buildLeaderboard(room) : [];
+      if (typeof ack === 'function') ack({ ok: true, entries });
+      socket.emit('leaderboard:update', { roomCode: code || null, entries });
+    });
+
+    socket.on('disconnect', () => {
+      leaveCurrentRoom(socket);
+    });
+  });
+
+  return {
+    namespace: nsp,
+    rooms,
+    getPublicRooms: () => getPublicRoomList(rooms),
+    dispose: () => {
+      clearInterval(interval);
+      clearInterval(batchInterval);
+    }
+  };
+}
+
+module.exports = { attachOmsiMultiplayer };

@@ -11,10 +11,12 @@ const yts = require('yt-search');
 const { Server } = require('socket.io');
 const { db, getSettings, setSetting } = require('./db');
 const { sendNewUserEmail, sendPasswordResetEmail, sendSupportEmail } = require('./mailer');
+const { attachOmsiMultiplayer } = require('./otobus-mp');
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
+attachOmsiMultiplayer(io, '/omsi-mp');
 
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public'), {

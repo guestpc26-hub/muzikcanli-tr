@@ -647,7 +647,7 @@ input:focus { outline: none; border-color: var(--primary); }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(3px, 0.55vh, 6px);
+  gap: var(--pc-dock-gap, clamp(3px, 0.55vh, 6px));
   padding: clamp(4px, 0.6vh, 7px);
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.24);
@@ -717,6 +717,13 @@ input:focus { outline: none; border-color: var(--primary); }
     border-color: #38bdf8;
     box-shadow: 0 14px 32px rgba(15, 173, 255, 0.48), 0 0 0 2px rgba(56, 189, 248, 0.45);
   }
+
+  .portal-dock-btn--bus:hover,
+  .portal-dock-btn--bus:focus-visible {
+    background: linear-gradient(145deg, #2d2410 0%, #5b4312 100%);
+    border-color: #f6c343;
+    box-shadow: 0 14px 32px rgba(216, 180, 78, 0.5), 0 0 0 2px rgba(246, 195, 67, 0.45);
+  }
 }
 
 .portal-dock-btn:focus-visible {
@@ -754,6 +761,25 @@ input:focus { outline: none; border-color: var(--primary); }
   border-radius: 50%;
   background: #34d399;
   box-shadow: 0 0 0 1.5px rgba(52, 211, 153, 0.35);
+}
+
+.portal-dock-btn--bus {
+  background: linear-gradient(145deg, #1f1b10 0%, #44330e 100%);
+  color: #fff6d6;
+  border: 1.5px solid rgba(216, 180, 78, 0.85);
+  box-shadow: 0 6px 16px rgba(216, 180, 78, 0.32), inset 0 1px 0 rgba(255, 244, 196, 0.22);
+}
+
+.portal-dock-btn--bus::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 1.5px rgba(52, 211, 153, 0.4);
 }
 
 /* Topbar */
@@ -872,7 +898,8 @@ input:focus { outline: none; border-color: var(--primary); }
 }
 
 .portal-extra-widgets {
-  margin-bottom: clamp(6px, 1vh, 12px);
+  gap: var(--pc-widget-gap, 10px);
+  margin-bottom: var(--pc-widget-gap, clamp(6px, 1vh, 12px));
 }
 
 .portal-extra-widgets:empty {
@@ -1197,7 +1224,7 @@ input.portal-fact-jump {
 .portal-cards-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(8px, 1.1vw, 14px);
+  gap: var(--pc-widget-gap, clamp(8px, 1.1vw, 14px));
   text-align: left;
   margin-bottom: clamp(6px, 1vh, 13px);
 }
@@ -1422,7 +1449,7 @@ input.portal-fact-jump {
   line-height: 1.1;
 }
 
-/* Desktop >= 900px: strictly 100vh, ZERO vertical scrollbar, centered shell with clean left dock space */
+/* Desktop >= 900px: strictly 100vh, ZERO vertical scrollbar by default, smart scroll when extra widgets or large gaps are active */
 @media (min-width: 900px) {
   .welcome-portal {
     height: 100vh;
@@ -1431,10 +1458,22 @@ input.portal-fact-jump {
     padding: clamp(8px, 1.3vh, 18px) clamp(90px, 7.5vw, 116px);
   }
 
+  .welcome-portal.pc-allow-scroll {
+    overflow-y: auto;
+    overflow-x: hidden;
+    align-items: flex-start;
+  }
+
   .portal-shell {
     position: relative;
     max-height: calc(100vh - clamp(16px, 2.6vh, 36px));
     overflow: hidden;
+  }
+
+  .welcome-portal.pc-allow-scroll .portal-shell {
+    max-height: none;
+    overflow: visible;
+    margin: auto 0;
   }
 
   .portal-special-days-panel {
@@ -1487,7 +1526,7 @@ input.portal-fact-jump {
     transform: none;
     margin-bottom: 10px;
     padding: 6px;
-    gap: 6px;
+    gap: var(--pc-dock-gap, 6px);
     border-radius: 16px;
   }
 

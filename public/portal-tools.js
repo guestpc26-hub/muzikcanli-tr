@@ -76,6 +76,7 @@
     { id: 'password',   icon: '🔐', label: 'Şifre',    title: 'Şifre Üretici' },
     { id: 'dice',       icon: '🎲', label: 'Zar',      title: 'Zar & Yazı-Tura' },
     { id: 'netwatch',   icon: '📡', label: 'Ağ İzle',  title: 'Ağ İzleyici (Yeni Sekme)', isLink: true, href: '/ag-izleyici/' },
+    { id: 'bus-sim',    icon: '🚌', label: 'Otobüs',   title: 'OMSI 2 Modern Otobüs Simülatörü (Yeni Sekme)', isLink: true, href: '/otobus-oyunu/' },
     { id: 'weather',    icon: '🌤️', label: 'Hava',     title: 'Hava Durumu' },
     { id: 'todo',       icon: '✅', label: 'Görevler', title: 'Yapılacaklar Listesi' },
     { id: 'worldclock', icon: '🌍', label: 'Dünya',    title: 'Dünya Saatleri' },

@@ -67,6 +67,7 @@
     { id: 'password',   label: 'Şifre',    title: 'Şifre Üretici',        icon: '🔐' },
     { id: 'dice',       label: 'Zar',      title: 'Zar & Yazı-Tura',      icon: '🎲' },
     { id: 'netwatch',   label: 'Ağ İzle',  title: 'Ağ İzleyici',          icon: '📡', href: '/ag-izleyici/' },
+    { id: 'bus-sim',    label: 'Otobüs',   title: 'OMSI 2 Modern Otobüs Simülatörü', icon: '🚌', href: '/otobus-oyunu/' },
     { id: 'weather',    label: 'Hava',     title: 'Hava Durumu',          icon: '🌤️' },
     { id: 'todo',       label: 'Görevler', title: 'Yapılacaklar Listesi', icon: '✅' },
     { id: 'worldclock', label: 'Dünya',    title: 'Dünya Saatleri',       icon: '🌍' },
@@ -83,7 +84,8 @@
     'converter',
     'password',
     'dice',
-    'netwatch'
+    'netwatch',
+    'bus-sim'
   ];
 
   function cloneDefaultPrefs() {
@@ -108,13 +110,15 @@
       dock: {
         position: 'left',
         size: 58,
+        gap: 6,
         pinned: DEFAULT_PINNED_TOOLS.slice()
       },
       design: {
         width: 1120,
         radius: 24,
         surface: 'light',
-        fontScale: 100
+        fontScale: 100,
+        widgetGap: 10
       },
       widgets: []
     };
@@ -146,7 +150,7 @@
           label: item.shortLabel || item.dockLabel || item.label || item.title || item.id,
           title: item.title || item.label || item.id,
           icon: item.icon || '🧰',
-          href: item.href || (item.id === 'netwatch' ? '/ag-izleyici/' : '')
+          href: item.href || (item.id === 'netwatch' ? '/ag-izleyici/' : (item.id === 'bus-sim' ? '/otobus-oyunu/' : ''))
         };
       });
     } else if (reg && typeof reg === 'object') {
@@ -158,7 +162,7 @@
           label: item.shortLabel || item.dockLabel || item.label || item.title || id,
           title: item.title || item.label || id,
           icon: item.icon || '🧰',
-          href: item.href || (id === 'netwatch' ? '/ag-izleyici/' : '')
+          href: item.href || (id === 'netwatch' ? '/ag-izleyici/' : (id === 'bus-sim' ? '/otobus-oyunu/' : ''))
         };
       });
     }
@@ -217,6 +221,10 @@
       if ([48, 58, 68].indexOf(sz) >= 0) {
         def.dock.size = sz;
       }
+      const dg = Number(raw.dock.gap);
+      if (!isNaN(dg)) {
+        def.dock.gap = Math.max(2, Math.min(22, Math.round(dg)));
+      }
       if (Array.isArray(raw.dock.pinned)) {
         const seen = {};
         def.dock.pinned = raw.dock.pinned.filter(function (id) {
@@ -237,6 +245,8 @@
       }
       const fs = Number(raw.design.fontScale);
       if (!isNaN(fs)) def.design.fontScale = Math.max(90, Math.min(115, Math.round(fs)));
+      const wg = Number(raw.design.widgetGap);
+      if (!isNaN(wg)) def.design.widgetGap = Math.max(2, Math.min(32, Math.round(wg)));
     }
 
     if (Array.isArray(raw.widgets)) {
@@ -434,14 +444,19 @@
     const byId = {};
     registry.forEach(function (t) { byId[t.id] = t; });
 
-    const pinned = Array.isArray(prefs.dock.pinned) ? prefs.dock.pinned : DEFAULT_PINNED_TOOLS;
+    const pinnedRaw = Array.isArray(prefs.dock.pinned) ? prefs.dock.pinned.slice() : DEFAULT_PINNED_TOOLS.slice();
+    const pinned = pinnedRaw.indexOf('bus-sim') === -1 && byId['bus-sim']
+      ? pinnedRaw.concat(['bus-sim'])
+      : pinnedRaw;
     let html = '';
 
     pinned.forEach(function (toolId) {
       const tool = byId[toolId];
       if (!tool) return;
       if (tool.href) {
-        const extraClass = tool.id === 'netwatch' ? ' portal-dock-btn--netwatch' : '';
+        const extraClass = tool.id === 'netwatch'
+          ? ' portal-dock-btn--netwatch'
+          : (tool.id === 'bus-sim' ? ' portal-dock-btn--bus' : '');
         html +=
           '<a href="' + esc(tool.href) + '" target="_blank" rel="noopener" ' +
             'class="portal-dock-btn' + extraClass + '" data-tool="' + esc(tool.id) + '" ' +
@@ -934,10 +949,16 @@
     }
     renderInlineWidgets(prefs);
 
-    // 3. Dock position, size, and pinned tools
+    // 3. Dock position, size, gap, and pinned tools
     const dockEl = document.getElementById('portal-left-dock');
+    const dockGapVal = typeof prefs.dock.gap === 'number' ? prefs.dock.gap : 6;
     if (dockEl) {
       dockEl.classList.toggle('portal-dock--right', prefs.dock.position === 'right');
+      if (dockGapVal !== 6) {
+        dockEl.style.setProperty('--pc-dock-gap', dockGapVal + 'px');
+      } else {
+        dockEl.style.removeProperty('--pc-dock-gap');
+      }
     }
     if (portalEl) {
       if (prefs.dock.position && prefs.dock.position !== 'left') {
@@ -984,6 +1005,24 @@
       } else {
         shellEl.classList.remove('pc-has-custom-font');
         shellEl.style.removeProperty('--pc-font-scale');
+      }
+
+      const widgetGapVal = typeof prefs.design.widgetGap === 'number' ? prefs.design.widgetGap : 10;
+      const hasExtraWidgets = Array.isArray(prefs.widgets) && prefs.widgets.length > 0;
+      const hasCustomGap = widgetGapVal !== 10;
+      if (hasCustomGap || hasExtraWidgets) {
+        shellEl.classList.add('pc-has-custom-gap');
+        shellEl.style.setProperty('--pc-widget-gap', widgetGapVal + 'px');
+        if (portalEl) portalEl.style.setProperty('--pc-widget-gap', widgetGapVal + 'px');
+      } else {
+        shellEl.classList.remove('pc-has-custom-gap');
+        shellEl.style.removeProperty('--pc-widget-gap');
+        if (portalEl) portalEl.style.removeProperty('--pc-widget-gap');
+      }
+
+      if (portalEl) {
+        const allowScroll = hasExtraWidgets || widgetGapVal > 12;
+        portalEl.classList.toggle('pc-allow-scroll', allowScroll);
       }
     }
   }
@@ -1217,6 +1256,10 @@
       // 1b. ANA EKRAN WIDGETLARI (Inline Widgets)
       '<section class="pc-group">' +
         '<div class="pc-group-title">🧩 Ana Ekran Widgetları</div>' +
+        '<div class="pc-field">' +
+          '<div class="pc-field-head"><span>Widget &amp; Kartlar Arası Mesafe</span><span class="pc-field-val" id="pc-widget-gap-val">' + (typeof p.design.widgetGap === 'number' ? p.design.widgetGap : 10) + 'px</span></div>' +
+          '<input type="range" class="pc-range" id="pc-widget-gap" min="2" max="32" step="1" value="' + (typeof p.design.widgetGap === 'number' ? p.design.widgetGap : 10) + '" />' +
+        '</div>' +
         '<div class="pc-order-list" id="pc-home-widgets-list">' +
           HOME_WIDGETS.map(function (w) {
             const enabled = Array.isArray(p.widgets) && p.widgets.indexOf(w.id) >= 0;
@@ -1273,6 +1316,10 @@
             '<button type="button" class="pc-seg-btn' + (p.dock.size === 58 ? ' pc-active' : '') + '" data-dock-size="58">Normal (58px)</button>' +
             '<button type="button" class="pc-seg-btn' + (p.dock.size === 68 ? ' pc-active' : '') + '" data-dock-size="68">Büyük (68px)</button>' +
           '</div>' +
+        '</div>' +
+        '<div class="pc-field">' +
+          '<div class="pc-field-head"><span>Araç Çubuğu İkon Mesafesi</span><span class="pc-field-val" id="pc-dock-gap-val">' + (typeof p.dock.gap === 'number' ? p.dock.gap : 6) + 'px</span></div>' +
+          '<input type="range" class="pc-range" id="pc-dock-gap" min="2" max="22" step="1" value="' + (typeof p.dock.gap === 'number' ? p.dock.gap : 6) + '" />' +
         '</div>' +
         '<div class="pc-field">' +
           '<div class="pc-field-head"><span>Sabitlenen Araçlar</span><span class="pc-field-val">' + p.dock.pinned.length + ' / ' + registry.length + '</span></div>' +
@@ -1379,6 +1426,17 @@
       });
     });
 
+    // Widget & cards gap slider
+    const widgetGap = body.querySelector('#pc-widget-gap');
+    const widgetGapVal = body.querySelector('#pc-widget-gap-val');
+    if (widgetGap) {
+      widgetGap.addEventListener('input', function () {
+        currentPrefs.design.widgetGap = Number(widgetGap.value);
+        if (widgetGapVal) widgetGapVal.textContent = currentPrefs.design.widgetGap + 'px';
+        commitChange(false, true);
+      });
+    }
+
     // Home screen inline widgets toggles
     body.querySelectorAll('[data-home-widget]').forEach(function (cb) {
       cb.addEventListener('change', function () {
@@ -1435,6 +1493,17 @@
         commitChange(true);
       });
     });
+
+    // Dock icon gap slider
+    const dockGap = body.querySelector('#pc-dock-gap');
+    const dockGapVal = body.querySelector('#pc-dock-gap-val');
+    if (dockGap) {
+      dockGap.addEventListener('input', function () {
+        currentPrefs.dock.gap = Number(dockGap.value);
+        if (dockGapVal) dockGapVal.textContent = currentPrefs.dock.gap + 'px';
+        commitChange(false, true);
+      });
+    }
 
     // Dock tool pin/unpin
     body.querySelectorAll('[data-tool-pin]').forEach(function (cb) {
